@@ -418,9 +418,6 @@ mark{background:color-mix(in srgb,var(--acc) 24%,transparent);color:inherit;bord
 @media(max-width:400px){.easy-nav button,.easy-nav a{min-height:44px;padding-inline:8px}}
 </style>
 <link rel="stylesheet" href="quest.css">
-<link rel="stylesheet" href="lab.css">
-<link rel="stylesheet" href="walkthrough.css?v=10">
-<link rel="stylesheet" href="topic-visuals.css?v=12">
 <meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1018" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -434,12 +431,6 @@ mark{background:color-mix(in srgb,var(--acc) 24%,transparent);color:inherit;bord
 <body>
 <div id="app"></div>
 <script src="quest.js"></script>
-<script src="easy-notes.js"></script>
-<script src="lab-data.js"></script>
-<script src="lab.js"></script>
-<script src="walkthrough-data.js"></script>
-<script src="walkthrough.js?v=12"></script>
-<script src="topic-visuals.js?v=12"></script>
 <script>
 const SUBJ = ['FA','TX','CM'];
 const TN = {FA:'재무회계',TX:'세무회계',CM:'원가관리회계',X:'기타'};
@@ -518,18 +509,7 @@ function boot(){
 }
 function applyStudy(n, lesson){
   n.study = lesson;
-  if (!REVISED.has(n.r)) {
-    if (lesson.intro) n.one = lesson.intro;
-    if (lesson.fx) n.fx = lesson.fx;
-    if (lesson.trap) n.trap = lesson.trap;
-    if (lesson.chk) n.chk = lesson.chk;
-  }
-  (n.sec || []).forEach(s => {
-    const section = lesson.sections?.[s.h] || lesson.sections?.[s.los?.[0]];
-    if (!section) return;
-    if (section.keepDetail) s.detail = s.p;
-    Object.assign(s, section);
-  });
+  /* 노트 본문은 notes-*.json 한 벌만 쓴다. study 데이터는 개념 확인 문제와 실무 예제만 쓴다 */
   STUDY[n.r] = (lesson.quiz || []).map((q, i) => {
     const id = `${n.tp}-study#${n.r}-${q.key}`;
     Q[id] = {...q, id, r: n.r, tp: n.tp, n: i + 1, study: true};
@@ -705,7 +685,7 @@ function home(){
   <p class="note" style="margin:-4px 4px 12px">${mode==='exam' ? '시험 모드: 제한 시간이 끝나거나 제출하면 채점.' : '연습 모드: 답을 고르면 바로 채점.'}</p>`;
   paint(`<header class="phead"><h1>재경관리사 문제 풀기</h1><p>실전은 3과목 120문항 150분, 과목별은 40문항 50분. 과목마다 70점 이상이면 합격.</p></header>
   <div class="wrap">${ddayCard()}${lead}${rqCard}
-  ${N.some(questCount) ? `<a class="card quest-list-link" href="#/notes"><b>회계팀 출근하기</b><span>${N.some(n => labsFor(n.r).length) ? '게임·시각화로 공부하기' : '실무 스토리와 미션 보기'}</span></a>` : ''}
+  ${N.some(questCount) ? `<a class="card quest-list-link" href="#/notes"><b>회계팀 출근하기</b><span>실무 스토리와 미션 보기</span></a>` : ''}
   ${ln ? `<a class="card cont tp-${ln.tp}" href="#/note/${ln.r}" style="margin-top:16px"><span class="sp"><span class="s">요약 노트 이어 읽기, ${TN[ln.tp]} ${chap(ln.r)}</span><br><span class="k">${esc(ln.t)}</span></span>${I.chev}</a>` : ''}
   <h2 class="stitle">문제 풀기</h2>${ROUNDS.length ? sourceTabs + seg + rows : `<div class="card empty"><b>문항 데이터 없음</b>${esc(DATA)}/q-FA.json, q-TX.json, q-CM.json 파일을 확인.</div>`}
   <p class="note" style="margin-top:20px">기록은 이 기기 브라우저에만 저장됨.</p></div>${tabbar('exam')}`);
@@ -1081,7 +1061,7 @@ function secHTML(n, s, i, easy, guided){
   const los = (s.los||[]).map(l => `<span>${esc(l)}</span>`).join('');
   const body = (s.p||[]).map(p => `<p>${inl(p)}</p>`).join('');
   const primer = easy ? `<div class="easy-topic"><b>이렇게 생각해요</b><p>${inl(easy)}</p></div><h4 class="easy-exam-label">시험 기준과 예시</h4>` : '';
-  const hook = s.hook ? `<div class="hook"><div class="l">쉽게 말하면</div><div>${inl(s.hook)}</div></div>` : '';
+  const hook = '';
   const ex = s.ex ? `<details class="ex"><summary>예시로 풀어 보기<span class="hint">펼치기</span></summary><div>${inl(s.ex)}</div></details>` : '';
   const key = (s.key||[]).length ? `<div class="key"><div class="l">꼭 기억할 것</div><ul>${s.key.map(k => `<li>${inl(k)}</li>`).join('')}</ul></div>` : '';
   const fig = s.fig && s.fig.svg ? `<figure class="fig">${s.fig.svg}${s.fig.cap ? `<figcaption>${inl(s.fig.cap)}</figcaption>` : ''}</figure>` : '';
