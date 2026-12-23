@@ -1,26 +1,23 @@
 // 전투 무대: 인물 배치와 타격 연출. 규칙(engine.js)은 건드리지 않음.
-const SPR = {
-  pen:{idle:[451,499], act:[730,394]}, shield:{idle:[331,515], act:[605,460]}, abacus:{idle:[316,512], act:[599,587]},
-  letter:{idle:[464,500], act:[746,506]}, box:{idle:[480,510], act:[636,495]}, ball:{idle:[692,488], act:[727,517]}
-};
-const HERO = {pen:'펜잡이', shield:'방패지기', abacus:'셈술사'};
-// 카드마다 나서는 사람과 타격 종류
-const ACT = {
-  geunro:['pen','slash'], sigi:['pen','pierce'], yangdo:['pen','cross'], jeopdae:['shield','seal'],
-  sanggak:['abacus','fire'], geumyung:['abacus','coins'], gigan:['shield'], gongje:['shield'], buga:['shield'], gwase:['abacus']
-};
+// 인물·적 그림 크기는 sizes.js(SPR). 함께 가는 셋의 자리는 뒤에서 앞 순서
+const ORDER = ['abacus','collect','pen','audit','foreman','shield'];
 const Scene = (() => {
-  const POS = {abacus:.115, pen:.27, shield:.455, foe:.79}, FS = {letter:1.14, box:1.16, ball:1.2};
+  const SLOT = [.115,.275,.45], POS = {foe:.79}, FS = {letter:1.14, crate:1.12, box:1.16, ball:1.2, notice:1.2, mite:.95, wraith:1.02, clerk:1.02};
+  let team = [], front = '';
   const el = {}, zz = ms => new Promise(r => setTimeout(r, ms));
-  let st, W = 0, H = 0, U = .3, foeId = '';
+  let st, W = 0, H = 0, U = .3, foeId = '', foeKey = '';
   const pic = (n, k) => `<img class="${k}" src="img/${n}-${k}.webp" width="${SPR[n][k][0]}" height="${SPR[n][k][1]}" alt="" draggable="false">`;
   const actor = (n, key) => { const d = document.createElement('div'); d.className = 'actor ' + (key === 'foe' ? 'enemy' : 'hero'); d.dataset.k = key; d.innerHTML = `<i class="shade"></i><div class="bob">${n ? pic(n, 'idle') + pic(n, 'act') : ''}</div>`; return d; };
 
   function mount(stage){
     st = stage;
-    for (const k of ['abacus','pen','shield']){ el[k] = actor(k, k); st.querySelector('#scene').append(el[k]); }
     el.foe = actor('', 'foe'); st.querySelector('#scene').append(el.foe);
     FX.mount(st.querySelector('canvas'));
+  }
+  function party(ids){
+    const l = ids.slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)); if (l.join() === team.join()) return;
+    team.forEach(k => { el[k].remove(); delete el[k]; delete POS[k]; }); team = l; front = l[2];
+    l.forEach((k, i) => { POS[k] = SLOT[i]; el[k] = actor(k, k); el[k].style.setProperty('--z', 3 + i); el[k].querySelector('.bob').style.animationDelay = -i * 1.1 + 's'; st.querySelector('#scene').append(el[k]); }); layout();
   }
   function layout(){
     const r = st.getBoundingClientRect(); if (!r.width) return;
@@ -32,8 +29,8 @@ const Scene = (() => {
       el[k].querySelector('.shade').style.width = SPR[n].idle[0] * s * .9 + 'px';
     }
   }
-  function foe(id){
-    if (foeId !== id){ foeId = id; el.foe.querySelector('.bob').innerHTML = pic(id, 'idle') + pic(id, 'act'); }
+  function foe(id, key = id){
+    if (foeKey !== key){ foeId = id; foeKey = key; el.foe.dataset.foe = key; el.foe.querySelector('.bob').innerHTML = pic(id, 'idle') + pic(id, 'act'); }
     el.foe.classList.remove('dead'); layout();
   }
   const half = (k, p) => SPR[k === 'foe' ? foeId : k][p][0] * U * (k === 'foe' ? FS[foeId] : 1) / 2;
@@ -64,10 +61,10 @@ const Scene = (() => {
   }
   // 방어·보조
   async function support(who, o, impact){
-    cine([who, 'pen', 'shield', 'abacus'], o.name); pose(who, 'act'); go(who, who === 'shield' ? W * .5 : W * .36, 1.16, 170);
+    cine([who, ...team], o.name); pose(who, 'act'); go(who, o.guard ? W * .46 : W * .36, 1.16, 170);
     await zz(150);
     const x = W * .33, y = H * .62, r = Math.min(H * .36, W * .3);
-    if (who === 'shield'){ FX.ward(x + W * .12, y, r, '#8fc7e8'); FX.ring(x + W * .12, H * .88, r * 1.5, '#8fc7e8', {flat:.28}); FX.sparks(x + W * .12, y, 14, '#cfeaff', .7); if (!FX.calm()) shake(false); }
+    if (o.guard){ FX.ward(x + W * .12, y, r, '#8fc7e8'); FX.ring(x + W * .12, H * .88, r * 1.5, '#8fc7e8', {flat:.28}); FX.sparks(x + W * .12, y, 14, '#cfeaff', .7); if (!FX.calm()) shake(false); }
     else { FX.clock(x, y - 6, r, '#e8b23c'); FX.motes(x, H * .85, W * .2, 22, '#ffcf6a'); }
     if (o.heal) FX.motes(W * .28, H * .88, W * .24, 34, '#8fe0a4');
     impact(); await zz(640); await release();
@@ -75,13 +72,13 @@ const Scene = (() => {
   // 적 공격. hits = [{n, blocked}]
   async function foeHit(name, times, taken, impact){
     const hx = W * .25, s = Math.min(1.3, (H - 46) / (U * 512 * FS[foeId])), cx = hx + half('foe', 'act') * s * .74;
-    cine(['foe','shield'], name); pose('foe', 'act'); el.foe.style.zIndex = 6;
-    go('foe', cx + W * .34, s * .9, 0); go('shield', hx, 1.2, 150); if (!taken) pose('shield', 'act');
+    const sh = front; cine(['foe', sh], name); pose('foe', 'act'); el.foe.style.zIndex = 6;
+    go('foe', cx + W * .34, s * .9, 0); go(sh, hx, 1.2, 150); if (!taken) pose(sh, 'act');
     go('foe', cx, s, 160, 'cubic-bezier(.6,0,1,.7)'); await zz(165);
     for (let i = 0; i < times; i++){
       if (i){ go('foe', cx + W * .1, s, 110); await zz(120); go('foe', cx, s, 110, 'cubic-bezier(.6,0,1,.7)'); await zz(110); }
-      const p = mid('shield', .42);
-      if (taken){ for (let j = -1; j < 2; j++) FX.slash(p.x + j * 20, p.y + j * 6, 150, 2.2, '#b3171a', {delay:j * 34 + 34, thick:13, bend:.12}); FX.ink(p.x, p.y, 30, '#8d1410', 1.2, Math.PI, 2.4); FX.sparks(p.x, p.y, 10, '#ff9a7a'); replay(el.shield.querySelector('.bob'), 'struck', 520); st.classList.add('bled'); }
+      const p = mid(sh, .42);
+      if (taken){ for (let j = -1; j < 2; j++) FX.slash(p.x + j * 20, p.y + j * 6, 150, 2.2, '#b3171a', {delay:j * 34 + 34, thick:13, bend:.12}); FX.ink(p.x, p.y, 30, '#8d1410', 1.2, Math.PI, 2.4); FX.sparks(p.x, p.y, 10, '#ff9a7a'); replay(el[sh].querySelector('.bob'), 'struck', 520); st.classList.add('bled'); }
       else { FX.ward(p.x + 26, p.y, 82, '#8fc7e8', {life:480}); FX.sparks(p.x + 50, p.y, 28, '#dff2ff', 1.2, 0, 2.4); FX.burst(p.x + 54, p.y, 48, '#8fc7e8'); }
       FX.stop(70); shake(taken > 11); if (!i) impact(p);
       await zz(150);
@@ -90,7 +87,7 @@ const Scene = (() => {
   }
   async function burn(impact){ const p = mid('foe', .6); FX.hit('fire', p, {weak:1}); replay(el.foe.querySelector('.bob'), 'struck', 520); impact(p); await zz(430); }
   async function fizzle(who, o){
-    cine([who, 'pen', 'shield', 'abacus', 'foe'], o.name); pose(who, 'act'); go(who, POS[who] * W + W * .06, 1.12, 160); await zz(190);
+    cine([who, ...team, 'foe'], o.name); pose(who, 'act'); go(who, POS[who] * W + W * .06, 1.12, 160); await zz(190);
     const p = mid(who, .4); FX.smoke(p.x + half(who, 'act') * .8, p.y, 26, 12, '#55505c'); FX.ink(p.x + half(who, 'act') * .8, p.y, 9, '#0d0b0a', .5);
     if (o.curse) FX.smoke(p.x, p.y, 60, 22, '#6d2b6b'); await zz(560); await release();
   }
@@ -101,5 +98,5 @@ const Scene = (() => {
     if (boss) FX.hit('coins', p, {crit:1});
     await zz(boss ? 1250 : 900);
   }
-  return {mount, layout, foe, strike, support, foeHit, burn, fizzle, lift, growl, die};
+  return {mount, party, layout, foe, strike, support, foeHit, burn, fizzle, lift, growl, die};
 })();

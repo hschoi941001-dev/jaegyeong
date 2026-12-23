@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>마감 전야 시험판</title>
-<meta name="description" content="재경관리사 세무 기출로 싸우는 카드 게임 시험판">
+<title>마감 전야</title>
+<meta name="description" content="재경관리사 기출로 싸우는 지하 문서고 카드 게임. 1장 세무 240문항">
 <meta name="theme-color" content="#131217">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -27,10 +27,18 @@
 <main id="app">
   <section id="title" class="screen" hidden></section>
 
+  <section id="hub" class="screen" hidden>
+    <header class="hubtop" id="hubTop"></header>
+    <div id="hubMain"></div>
+    <nav id="nav" aria-label="사무실"></nav>
+  </section>
+
+  <section id="map" class="screen" hidden></section>
+
   <section id="battle" class="screen" hidden aria-label="전투">
     <header class="top">
-      <ol class="floors" id="floors" aria-label="진행"></ol>
-      <button class="iconbtn" id="sound" type="button"></button>
+      <p class="where" id="where"></p>
+      <button class="iconbtn" data-sound type="button"></button>
       <button class="textbtn" id="quit" type="button">나가기</button>
     </header>
     <div class="stage" id="foe">
@@ -38,15 +46,17 @@
       <canvas id="fxc" aria-hidden="true"></canvas>
       <p id="skill" aria-hidden="true"></p>
       <p class="intent" id="intent"></p>
-      <div class="plate"><h1 class="foe-name" id="foeName"></h1><div class="bar foe-bar"><i id="foeFill"></i><b id="foeHp"></b></div><div class="chips" id="foeChips"></div></div>
+      <p class="log" id="log" aria-live="polite"></p>
+      <div class="plate"><div class="chips" id="foeChips"></div><h1 class="foe-name" id="foeName"></h1><div class="bar foe-bar"><i id="foeFill"></i><b id="foeHp"></b></div></div>
     </div>
-    <p class="log" id="log" aria-live="polite"></p>
     <div class="me" id="me">
       <div class="bar me-bar"><i id="meFill"></i><b id="meHp"></b></div>
-      <span class="guard" id="guard"></span>
-      <span class="energy" id="energy"></span>
+      <span class="guard" id="guard" role="img"></span>
+      <span class="energy" id="energy" role="img"></span>
+      <span class="streak" id="streak"></span>
     </div>
-    <div class="relics" id="relics"></div>
+    <div class="team" id="team"></div>
+    <div class="tray" id="tray"></div>
     <div class="hand" id="hand"></div>
     <footer class="act">
       <p id="info" class="info"></p>
@@ -55,10 +65,11 @@
     </footer>
   </section>
 
-  <section id="reward" class="screen plain" hidden></section>
+  <section id="room" class="screen" hidden></section>
   <section id="over" class="screen plain" hidden></section>
 </main>
 
+<div id="story" class="story" role="dialog" aria-modal="true" aria-label="이야기" hidden></div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="paper" id="paper">
     <header class="sheet-head"><h2 id="sheetTitle" tabindex="-1"></h2><p id="stake"></p></header>
@@ -68,10 +79,18 @@
 </div>
 <dialog id="zoom" class="zoom"><div class="zoom-in"></div><button type="button" class="btn primary" id="zoomClose">닫기</button></dialog>
 
+<dialog id="pop" class="pop" aria-labelledby="popT"><h2 id="popT"></h2><div id="popB" class="pop-b"></div><footer id="popF" class="pop-f"></footer></dialog>
+<p id="toast" class="toast" role="status" hidden></p>
+
+<script src="sizes.js"></script>
+<script src="data.js"></script>
 <script src="questions.js"></script>
+<script src="meta.js"></script>
 <script src="engine.js"></script>
 <script src="fx.js"></script>
 <script src="scene.js"></script>
+<script src="office.js"></script>
 <script src="ui.js"></script>
+<script src="hub.js"></script>
 </body>
 </html>

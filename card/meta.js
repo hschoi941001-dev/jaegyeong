@@ -1,0 +1,142 @@
+// 판과 판 사이에 남는 것: 성장, 장비, 별, 업적, 의뢰, 기록 옮기기. 화면은 건드리지 않음.
+if (typeof require !== "undefined" && typeof window === "undefined") Object.assign(globalThis, require("./data.js"));
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const xpNeed = lv => 60 + lv * 45;                                   // lv에서 다음 레벨까지
+
+function newMeta(){
+  const heroes = {}; for (const h in HEROES) heroes[h] = {lv:1, xp:0, g:0, sk:[null,null,null], w:null, a:null, spec:[]};
+  return {v:1, ink:40, heroes, inv:[], uid:1, supply:{coffee:1}, stars:{}, notes:[], ach:[], office:{}, unlocked:0, diffs:[0,0,0], days:0, lastDay:'', daily:null,
+    seenStory:[], foes:{}, relics:[], st:{right:0, n:0, crit:0, typed:0, redo:0, lift:0, best:0, win:0, runs:0}, party:['pen','shield','abacus']};
+}
+// 저장본을 읽을 때 빠진 칸을 채움. 버전이 올라가도 기록을 버리지 않음
+function fixMeta(m){
+  const d = newMeta(); if (!m || typeof m !== 'object') return d;
+  const o = {...d, ...m, st:{...d.st, ...m.st}, heroes:{...d.heroes}};
+  for (const h in d.heroes) o.heroes[h] = {...d.heroes[h], ...(m.heroes || {})[h]};
+  o.party = (o.party || []).filter(h => HEROES[h]); if (o.party.length !== 3) o.party = d.party;
+  return o;
+}
+function makeMeta(M, QS, prog, rnd = Math.random){
+  const byCard = {}; Object.values(QS).forEach(q => (byCard[q.card] = byCard[q.card] || []).push(q.id));
+  const all = Object.keys(QS), seen = () => all.filter(i => prog[i]?.right).length;
+  const view = () => ({st:M.st, seen, notes:M.notes, days:M.days, starSum:() => Object.values(M.stars).reduce((a, s) => a + s.s, 0), topLv:() => Math.max(...Object.values(M.heroes).map(h => h.lv))});
+  const find = u => M.inv.find(x => x.u === u);
+
+  /* 장비 */
+  const isW = k => k.startsWith('w-');
+  const gearName = it => isW(it.k) ? HEROES[it.k.slice(2)].wp[it.g] : ACCS[it.k.slice(2)].name;
+  function gearText(it){
+    const a = [isW(it.k) ? `${HEROES[it.k.slice(2)].name} 위력 ${Math.round(WPOW[it.g] * 100)}% 증가` : ACCS[it.k.slice(2)].text(ACCS[it.k.slice(2)].v[it.g])];
+    if (it.x) a.push(AFFIX[it.x].text);
+    if (isW(it.k) && it.g === 4) a.push(HEROES[it.k.slice(2)].legend);
+    return a;
+  }
+  function rollGrade(luck){                                          // luck 0 일반 전투 … 5 이상 우두머리 상위 난이도
+    const w = [[58,30,10,2,0],[42,36,16,5,1],[26,38,25,9,2],[10,38,33,15,4],[0,34,38,21,7],[0,20,40,29,11]][Math.min(5, luck)];
+    let r = rnd() * 100; for (let i = 0; i < 5; i++){ if ((r -= w[i]) < 0) return i; } return 1;
+  }
+  function addGear(luck, o = {}){
+    const g = o.g ?? rollGrade(luck), wh = [...M.party, ...Object.keys(HEROES)], ac = Object.keys(ACCS);
+    const k = o.k || (rnd() < .5 ? 'w-' + wh[Math.floor(rnd() * wh.length)] : 'a-' + ac[Math.floor(rnd() * ac.length)]);
+    const pool = Object.keys(AFFIX).filter(x => AFFIX[x].g <= g), it = {u:M.uid++, k, g, x:g >= 2 ? pool[Math.floor(rnd() * pool.length)] : null, n:1};
+    M.inv.push(it); if (g >= 3) M.st.epic = 1; if (g === 4) M.st.legend = 1;
+    return it;
+  }
+  const wornBy = u => Object.keys(M.heroes).find(h => M.heroes[h].w === u || M.heroes[h].a === u);
+  function equip(h, u){
+    const it = find(u); if (!it) return false; const slot = isW(it.k) ? 'w' : 'a';
+    if (slot === 'w' && it.k.slice(2) !== h) return false;
+    const was = wornBy(u); if (was) M.heroes[was][slot] = null;
+    M.heroes[h][slot] = u; it.n = 0; return true;
+  }
+  const unequip = (h, slot) => { M.heroes[h][slot] = null; };
+  const SELL = [6,14,34,90,220];
+  function sell(u){ const it = find(u); if (!it || wornBy(u)) return 0; M.inv = M.inv.filter(x => x !== it); M.ink += SELL[it.g]; return SELL[it.g]; }
+  // 같은 종류·같은 등급 3개를 다음 등급 1개로
+  const mates = it => M.inv.filter(x => x !== it && x.k === it.k && x.g === it.g && !wornBy(x.u));
+  function fuse(u){
+    const it = find(u); if (!it || it.g > 3) return null; const m = mates(it); if (m.length < 2) return null;
+    const h = wornBy(u); M.inv = M.inv.filter(x => x !== it && x !== m[0] && x !== m[1]);
+    const n = addGear(0, {k:it.k, g:it.g + 1}); if (h) equip(h, n.u); return n;
+  }
+
+  /* 인물 능력 합계 */
+  function kit(h){
+    const H = M.heroes[h], o = {pow:0, crit:0, hp:0, guard:0, flat:0, curse:0, charge:0, coin:0, xp:0, draw:0, leech:0, fresh:0, legend:0};
+    for (const u of [H.w, H.a]){
+      const it = u && find(u); if (!it) continue;
+      if (isW(it.k)){ o.pow += WPOW[it.g]; if (it.g === 4) o.legend = 1; } else { const a = ACCS[it.k.slice(2)]; o[a.k] += a.v[it.g]; }
+      if (it.x === 'pow') o.pow += .05; if (it.x === 'crit') o.crit += .1; if (it.x === 'hp') o.hp += 4; if (it.x === 'guard') o.guard += 3;
+      if (it.x === 'leech') o.leech = 1; if (it.x === 'draw') o.draw = 1; if (it.x === 'fresh') o.fresh = 1;
+    }
+    o.pow += (H.lv - 1) * .02 + H.g * .06; o.hp += H.lv - 1; o.g = H.g; o.lv = H.lv; o.sk = H.sk.filter(Boolean);
+    o.need = 5 - (H.g >= 2 ? 1 : 0) - (H.g >= 4 ? 1 : 0);
+    return o;
+  }
+  // 판에 들고 들어갈 능력치. 전투마다 새로 읽어서 도중에 오른 레벨도 바로 반영
+  function squad(party){
+    const kits = {}; let hp = 50 + (M.office.plant || 0) * 3, guard = 0, coin = 0, xp = (M.office.lamp || 0) * 8, draw = 0, curse = 0;
+    for (const h of party){ const k = kits[h] = kit(h); hp += k.hp; guard += k.guard; coin += k.coin; xp += k.xp; draw += k.draw; curse += k.curse; }
+    const stars = {}; for (const c in M.stars) stars[c] = M.stars[c].s;
+    return {kits, hp, guard, coin, xp, draw, curse, stars, bed:(M.office.bed || 0) * 2, slots:3 + (M.office.cabinet || 0), shelf:(M.office.shelf || 0) * 20, machine:M.office.machine || 0};
+  }
+  /* 문제 하나를 맞히거나 틀린 뒤. info: {h, spec, again, fresh, sameDay, xp} */
+  function onAnswer(id, res, info){
+    const out = {star:0}, t = M.st, day = dayKey(); t.n++;
+    if (!res.ok) return out;
+    t.right++; bump('right');
+    if (res.crit){ t.crit++; bump('crit'); }
+    if (res.typed){ t.typed++; bump('typed'); }
+    if (info.again){ t.redo++; bump('redo'); }
+    if (info.fresh) bump('fresh');
+    t.best = Math.max(t.best, info.streak || 0);
+    const H = info.h && M.heroes[info.h]; if (H && info.spec && !H.spec.includes(id)) H.spec.push(id);
+    // 별: 한 단원에서 서로 다른 문항 3개를 맞히면 1개. 다음 별은 다른 날에만
+    const c = QS[id].card, s = M.stars[c] = M.stars[c] || {s:0, day:'', got:[]};
+    if (s.s < 3 && s.day !== day){
+      if (s.on !== day){ s.on = day; s.got = []; }
+      if (!s.got.includes(id)) s.got.push(id);
+      if (s.got.length >= Math.min(3, byCard[c].length)){ s.s++; s.day = day; s.got = []; out.star = s.s; }
+    }
+    return out;
+  }
+  const starLeft = c => { const s = M.stars[c]; if (!s) return 3; if (s.s >= 3) return 0; if (s.day === dayKey()) return -1; return 3 - (s.on === dayKey() ? s.got.length : 0); };
+  function addXp(h, n){
+    const H = M.heroes[h]; let up = 0; if (H.lv >= MAXLV) return 0; H.xp += Math.round(n);
+    while (H.lv < MAXLV && H.xp >= xpNeed(H.lv)){ H.xp -= xpNeed(H.lv); H.lv++; up++; } if (H.lv >= MAXLV) H.xp = 0; return up;
+  }
+  const openSkill = h => { const H = M.heroes[h], i = SKILL_LV.findIndex((l, k) => H.lv >= l && !H.sk[k]); return i; };
+  const pickSkill = (h, i, id) => { if (HEROES[h].skills[i].some(s => s.id === id) && M.heroes[h].lv >= SKILL_LV[i]) M.heroes[h].sk[i] = id; };
+  function promoteInfo(h){ const H = M.heroes[h]; if (H.g >= 4) return null; const lv = HGRADE_LV[H.g], sp = HEROES[h].sp[H.g], ink = [40,100,220,480][H.g]; return {lv, sp, ink, ok:H.lv >= lv && H.spec.length >= sp && M.ink >= ink}; }
+  function promote(h){ const p = promoteInfo(h); if (!p || !p.ok) return false; M.ink -= p.ink; M.heroes[h].g++; return true; }
+
+  /* 일일 의뢰와 출근 */
+  function today(){
+    const d = dayKey(); if (M.lastDay !== d){ M.lastDay = d; M.days++; }
+    if (!M.daily || M.daily.d !== d){ const idx = DAILY.map((_, i) => i).sort((a, b) => hash(d + a) - hash(d + b)).slice(0, 3); M.daily = {d, q:idx.map(i => ({i, n:0, got:0})), all:0}; }
+    return M.daily;
+  }
+  function bump(k, n = 1){ today().q.forEach(x => { if (DAILY[x.i][2] === k) x.n = Math.min(DAILY[x.i][1], x.n + n); }); }
+  const boardK = () => 1 + (M.office.board || 0) * .25;
+  function claimDaily(i){ const x = today().q[i]; if (x.got || x.n < DAILY[x.i][1]) return null; x.got = 1; const ink = Math.round(30 * boardK()); M.ink += ink; return {ink}; }
+  function claimAll(){ const d = today(); if (d.all || d.q.some(x => !x.got)) return null; d.all = 1; return addGear(2, {g:Math.max(1, rollGrade(2))}); }
+  /* 업적 */
+  const achState = () => { const v = view(); return Object.entries(ACHV).map(([id, a]) => ({id, name:a[0], text:a[1], goal:a[2], now:Math.min(a[2], a[3](v)), ink:a[4], got:M.ach.includes(id)})); };
+  function claimAch(id){ const a = achState().find(x => x.id === id); if (!a || a.got || a.now < a.goal) return 0; M.ach.push(id); M.ink += a.ink; return a.ink; }
+  const readyCount = () => achState().filter(a => !a.got && a.now >= a.goal).length + today().q.filter(x => !x.got && x.n >= DAILY[x.i][1]).length + (!today().all && today().q.every(x => x.got) ? 1 : 0);
+  function buyOffice(k){ const l = M.office[k] || 0, c = OFFICE[k].cost[l]; if (c === undefined || M.ink < c) return false; M.ink -= c; M.office[k] = l + 1; return true; }
+  function addNote(){ const i = NOTES.findIndex((_, k) => !M.notes.includes(k)); if (i < 0){ M.ink += 15; return -1; } M.notes.push(i); return i; }
+  return {M, byCard, view, seen, find, isW, gearName, gearText, rollGrade, addGear, wornBy, equip, unequip, sell, SELL, mates, fuse, kit, squad, onAnswer, starLeft, addXp, openSkill, pickSkill, promoteInfo, promote, today, bump, claimDaily, claimAll, achState, claimAch, readyCount, buyOffice, addNote};
+}
+
+/* 기록 옮기기: 압축한 글자 코드 */
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const pipe = async (u, t) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
+async function packCode(o){ const raw = new TextEncoder().encode(JSON.stringify(o)); if (typeof CompressionStream === 'undefined') return 'MG0' + b64(raw); return 'MG1' + b64(await pipe(raw, new CompressionStream('deflate-raw'))); }
+async function unpackCode(s){
+  s = s.replace(/\s+/g, ''); const k = s.slice(0, 3), u = unb64(s.slice(3)); if (k !== 'MG0' && k !== 'MG1') throw new Error('code');
+  const o = JSON.parse(new TextDecoder().decode(k === 'MG1' ? await pipe(u, new DecompressionStream('deflate-raw')) : u)); if (!o.meta || !o.prog) throw new Error('code'); return o;
+}
+if (typeof module !== 'undefined') module.exports = {newMeta, fixMeta, makeMeta, xpNeed, dayKey, packCode, unpackCode};
