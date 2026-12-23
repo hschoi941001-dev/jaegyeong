@@ -14,7 +14,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     if (c.fix && prog[c.fix]?.last === 'wrong' && !S.fight?.hand.some(x => x.q === c.fix) && !avoid.includes(c.fix)) return c.fix;
     const ids = byCard[c.c], held = S.fight ? S.fight.hand.map(x => x.q) : [], ok = id => !avoid.includes(id) && !held.includes(id);
     let use = ids.filter(id => ok(id) && !S.recent.includes(id)); if (!use.length) use = ids.filter(ok); if (!use.length) use = ids;
-    const today = dayKey(), rank = id => { const p = prog[id]; return !p ? 1 : p.last === 'wrong' ? 0 : (p.day === today ? 6 : 2) + p.right; };
+    const today = dayKey(), rank = id => { const p = prog[id]; return !p ? 1 : p.last === 'wrong' ? 0 : (p.day === today ? 6 : 2) + (p.right || 0); };
     const best = Math.min(...use.map(rank)); return pick(use.filter(id => rank(id) === best));
   }
 
