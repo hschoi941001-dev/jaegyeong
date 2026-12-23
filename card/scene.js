@@ -1,6 +1,7 @@
 // 전투 무대: 인물 배치와 타격 연출. 규칙(engine.js)은 건드리지 않음.
 // 인물·적 그림 크기는 sizes.js(SPR). 함께 가는 셋의 자리는 뒤에서 앞 순서
-const ORDER = ['abacus','collect','pen','audit','foreman','shield'];
+const ORDER = ['courier','stoker','scale','abacus','collect','pen','audit','foreman','rookie','shield'];
+const BULKY = ['courier','stoker','scale','rookie'];                          // 등짐이 큰 인물. 왼쪽 사람보다 뒤에 그려 얼굴을 가리지 않게 함
 const Scene = (() => {
   const SLOT = [.115,.275,.45], POS = {foe:.79}, FS = {letter:1.14, crate:1.12, box:1.16, ball:1.2, notice:1.2, mite:.95, wraith:1.02, clerk:1.02};
   let team = [], front = '';
@@ -17,7 +18,8 @@ const Scene = (() => {
   function party(ids){
     const l = ids.slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)); if (l.join() === team.join()) return;
     team.forEach(k => { el[k].remove(); delete el[k]; delete POS[k]; }); team = l; front = l[2];
-    l.forEach((k, i) => { POS[k] = SLOT[i]; el[k] = actor(k, k); el[k].style.setProperty('--z', 3 + i); el[k].querySelector('.bob').style.animationDelay = -i * 1.1 + 's'; st.querySelector('#scene').append(el[k]); }); layout();
+    const z = [0]; for (let i = 1; i < l.length; i++) z[i] = z[i - 1] + (BULKY.includes(l[i]) ? -1 : 1); const low = Math.min(...z);
+    l.forEach((k, i) => { POS[k] = SLOT[i]; el[k] = actor(k, k); el[k].style.setProperty('--z', 3 + z[i] - low); el[k].querySelector('.bob').style.animationDelay = -i * 1.1 + 's'; st.querySelector('#scene').append(el[k]); }); layout();
   }
   function layout(){
     const r = st.getBoundingClientRect(); if (!r.width) return;
@@ -65,6 +67,7 @@ const Scene = (() => {
     await zz(150);
     const x = W * .33, y = H * .62, r = Math.min(H * .36, W * .3);
     if (o.guard){ FX.ward(x + W * .12, y, r, '#8fc7e8'); FX.ring(x + W * .12, H * .88, r * 1.5, '#8fc7e8', {flat:.28}); FX.sparks(x + W * .12, y, 14, '#cfeaff', .7); if (!FX.calm()) shake(false); }
+    else if (who === 'courier'){ FX.mails(x, y, 16, .9); FX.ring(x, y, r * 1.2, '#e8b23c'); FX.motes(x, H * .85, W * .2, 18, '#ffcf6a'); }
     else { FX.clock(x, y - 6, r, '#e8b23c'); FX.motes(x, H * .85, W * .2, 22, '#ffcf6a'); }
     if (o.heal) FX.motes(W * .28, H * .88, W * .24, 34, '#8fe0a4');
     impact(); await zz(640); await release();
@@ -85,7 +88,7 @@ const Scene = (() => {
     }
     await zz(430); st.classList.remove('bled'); el.foe.style.zIndex = ''; await release();
   }
-  async function burn(impact){ const p = mid('foe', .6); FX.hit('fire', p, {weak:1}); replay(el.foe.querySelector('.bob'), 'struck', 520); impact(p); await zz(430); }
+  async function burn(impact, kind = 'fire'){ const p = mid('foe', .6); FX.hit(kind, p, {weak:1}); replay(el.foe.querySelector('.bob'), 'struck', 520); impact(p); await zz(430); }
   async function fizzle(who, o){
     cine([who, ...team, 'foe'], o.name); pose(who, 'act'); go(who, POS[who] * W + W * .06, 1.12, 160); await zz(190);
     const p = mid(who, .4); FX.smoke(p.x + half(who, 'act') * .8, p.y, 26, 12, '#55505c'); FX.ink(p.x + half(who, 'act') * .8, p.y, 9, '#0d0b0a', .5);

@@ -94,6 +94,38 @@ const FX = (() => {
       add(R(650, 1100), (k, t) => { g.translate(x + vx * t * .8, y + vy * t + 620 * t * t); g.scale(Math.max(.12, Math.abs(Math.cos(t * sp))), 1); g.globalAlpha = k > .8 ? (1 - k) / .2 : 1; g.fillStyle = '#e8b23c'; g.strokeStyle = '#0a0908'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#fff0b8'; g.fillRect(-r * .3, -r * .3, r * .6, r * .6); });
     }
   }
+  // 봉투가 부딪혀 흩어짐
+  function mails(x, y, n, pow = 1){
+    for (let i = 0; i < n; i++){
+      const a = R(-Math.PI * .95, Math.PI * .2), v = R(150, 520) * pow, vx = Math.cos(a) * v, vy = Math.sin(a) * v - 70, w = R(22, 36), h = w * .66, sp = R(-6, 6);
+      add(R(700, 1100), (k, t) => {
+        const f = (1 - Math.exp(-3 * t)) / 3; g.translate(x + vx * f, y + vy * f + 230 * t * t); g.rotate(a * .3 + sp * t); g.globalAlpha = k > .75 ? (1 - k) / .25 : 1;
+        g.lineWidth = 2.2; g.strokeStyle = '#0a0908'; g.fillStyle = '#efe3c6'; g.fillRect(-w / 2, -h / 2, w, h); g.strokeRect(-w / 2, -h / 2, w, h);
+        g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(0, h * .14); g.lineTo(w / 2, -h / 2); g.stroke(); g.fillStyle = '#a92c22'; g.beginPath(); g.arc(0, h * .12, w * .12, 0, TAU); g.fill();
+      }, i * 12);
+    }
+  }
+  // 나팔 소리: 왼쪽에서 밀려오는 활 모양 물결
+  function blast(x, y, r, col){
+    for (let i = 0; i < 4; i++) add(430, k => { const e = ease(k); g.globalAlpha = 1 - k; g.lineCap = 'round'; for (const [c, w] of [['#0a0908', 14], [col, 7]]){ g.strokeStyle = c; g.lineWidth = w * (1 - k * .6); g.beginPath(); g.arc(x - r * 1.7, y, r * (.45 + i * .36 + e * .5), -.55, .55); g.stroke(); } }, i * 50);
+  }
+  // 내리꽂히는 스테이플
+  function staples(x, y, u){
+    [[-52, -30, -.5], [38, -8, .36], [-6, 32, -.08]].forEach(([dx, dy, a], i) => add(660, k => {
+      const d = Math.min(1, k / .13), w = 70 * u, h = 34 * u; g.translate(x + dx * u, y + dy * u - (1 - d) * 170); g.rotate(a); g.globalAlpha = k > .72 ? (1 - k) / .28 : 1; g.lineJoin = 'round';
+      for (const [c, l] of [['#0a0908', 16], ['#a9b4c0', 10], ['#f6fafc', 3]]){ g.strokeStyle = c; g.lineWidth = l * u; g.beginPath(); g.moveTo(-w / 2, h); g.lineTo(-w / 2, 0); g.lineTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); }
+    }, i * 80));
+  }
+  // 떨어지는 쇠추
+  function drop(x, y, r, col){
+    add(780, k => {
+      const d = Math.min(1, k / .15); g.translate(x, y - (1 - d * d) * 280); g.globalAlpha = k > .66 ? (1 - k) / .34 : 1; g.lineJoin = 'round'; g.strokeStyle = '#0a0908';
+      g.lineWidth = r * .34; g.beginPath(); g.arc(0, -r * .86, r * .27, 0, TAU); g.stroke(); g.strokeStyle = col; g.lineWidth = r * .15; g.stroke();
+      const body = m => { g.beginPath(); g.moveTo(-r * .5 * m, -r * .62 * m); g.lineTo(r * .5 * m, -r * .62 * m); g.lineTo(r * .9 * m, r * .72 * m); g.lineTo(-r * .9 * m, r * .72 * m); g.closePath(); };
+      body(1); g.fillStyle = col; g.fill(); g.strokeStyle = '#0a0908'; g.lineWidth = r * .13; g.stroke(); body(.72); g.strokeStyle = '#f6efd8'; g.lineWidth = r * .045; g.stroke();
+      g.beginPath(); g.moveTo(-r * .44, -r * .5); g.lineTo(-r * .24, -r * .5); g.lineTo(-r * .46, r * .6); g.lineTo(-r * .74, r * .6); g.closePath(); g.fillStyle = '#ffffff4d'; g.fill();
+    });
+  }
   function flame(x, y, w, n, cols, o = {}){
     for (let i = 0; i < n; i++){
       const px = x + R(-w, w), py = y + R(-6, 14), v = R(90, 230) * (o.pow || 1), s = R(7, 20) * (o.big || 1), ph = R(0, TAU), c = cols[i % cols.length];
@@ -148,7 +180,11 @@ const FX = (() => {
     pierce(p, u){ [-22, 16, -4].forEach((d, i) => { slash(p.x - 14, p.y + d * u, (190 + i * 40) * u, -.08 + d * .004, '#8fc7e8', {delay:i * 80, bend:.03, thick:11 * u, life:300}); }); burst(p.x + 8, p.y, 62 * u, '#8fc7e8', {delay:170}); sparks(p.x, p.y, 20, '#cfeaff', 1.2, 0, 1); ink(p.x, p.y, 14, '#0d0b0a', 1.1, 0, 1.3); },
     coins(p, u){ burst(p.x, p.y, 92 * u, '#e8b23c'); coins(p.x, p.y, 34, u); slash(p.x, p.y, 230 * u, -.5, '#e8b23c'); sparks(p.x, p.y, 16, '#ffe08a', 1.1); },
     seal(p, u){ seal(p.x, p.y, 62 * u, '승인', '#a92c22'); ring(p.x, p.y + 40, 190 * u, '#f1d9b8', {flat:.34, delay:120, w:20}); burst(p.x, p.y, 120 * u, '#d8402f', {delay:120, n:15}); setTimeout(() => { shreds(p.x, p.y, 20, 1.2, 80); ink(p.x, p.y + 20, 24, '#0d0b0a', 1.3); }, CALM.matches ? 0 : 120); },
-    fire(p, u){ burst(p.x, p.y, 74 * u, '#ff7a2e'); flame(p.x, p.y + 46, 58 * u, 46, ['#ff5a1f', '#ffa52e', '#c22b12'], {big:1.25 * u, over:420}); sparks(p.x, p.y, 18, '#ffb347', 1, -Math.PI / 2, 2); }
+    fire(p, u){ burst(p.x, p.y, 74 * u, '#ff7a2e'); flame(p.x, p.y + 46, 58 * u, 46, ['#ff5a1f', '#ffa52e', '#c22b12'], {big:1.25 * u, over:420}); sparks(p.x, p.y, 18, '#ffb347', 1, -Math.PI / 2, 2); },
+    mail(p, u){ blast(p.x, p.y, 105 * u, '#e8b23c'); burst(p.x, p.y, 84 * u, '#e8b23c', {delay:80}); ring(p.x, p.y, 175 * u, '#f1d9b8', {delay:90}); mails(p.x, p.y, 14, u); sparks(p.x, p.y, 14, '#ffe08a', 1.1, 0, 2.4); },
+    staple(p, u){ staples(p.x, p.y, u); [[-52, -14, 90], [38, 10, 170], [-6, 48, 250]].forEach(([x, y, d]) => burst(p.x + x * u, p.y + y * u, 46 * u, '#cfd9e2', {delay:d, n:9})); sparks(p.x, p.y, 26, '#e8f3ff', 1.1); ink(p.x, p.y, 16, '#0d0b0a'); },
+    furnace(p, u){ slash(p.x - 6, p.y + 12, 250 * u, -.4, '#ff7a2e', {bend:.5}); burst(p.x, p.y, 82 * u, '#ff5a1f', {delay:50}); flame(p.x, p.y + 54, 66 * u, 56, ['#ff5a1f', '#ffa52e', '#c22b12', '#ffd27a'], {big:1.3 * u, over:380}); ink(p.x, p.y, 20, '#1b110c', 1.2, -.6, 2.2); sparks(p.x, p.y, 18, '#ffb347', 1.1, -Math.PI / 2, 2.4); smoke(p.x, p.y - 36, 50 * u, 7, '#3a3236'); },
+    weigh(p, u){ drop(p.x, p.y, 64 * u, '#8f8676'); ring(p.x, p.y + 50 * u, 205 * u, '#d9cfae', {flat:.3, delay:115, w:20}); burst(p.x, p.y + 26 * u, 112 * u, '#d9c48a', {delay:115, n:11}); setTimeout(() => { smoke(p.x, p.y + 56 * u, 95 * u, 14, '#a79c86'); shreds(p.x, p.y + 20, 12, 1.1, 130); }, 115); }
   };
   function hit(kind, p, o = {}){
     const u = Math.min(1.25, W / 400) * (o.crit ? 1.3 : o.weak ? .75 : 1);
@@ -157,5 +193,5 @@ const FX = (() => {
     if (o.crit){ rays(p.x, p.y); flash('#ffe9c4', .55, 110); burst(p.x, p.y, 135 * u, '#e8b23c', {delay:30, n:17}); ring(p.x, p.y, 230 * u, '#ffe09a', {w:24}); ink(p.x, p.y, 34, '#7d150e', 1.5); }
     stop(o.crit ? 170 : 90);
   }
-  return {mount, size, clear, hit, ward, clock, motes, smoke, ring, sparks, ink, shreds, slash, burst, flame, flash, seal, stop, busy:() => items.length, calm:() => CALM.matches};
+  return {mount, size, clear, hit, mails, ward, clock, motes, smoke, ring, sparks, ink, shreds, slash, burst, flame, flash, seal, stop, busy:() => items.length, calm:() => CALM.matches};
 })();

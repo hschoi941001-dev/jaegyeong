@@ -17,6 +17,9 @@ const CIRC = ['①','②','③','④'], SLIP = {atk:'공격', def:'방어', skil
 const gtag = g => `<span class="g g${g}">${GRADE[g]}</span>`;
 const stars = n => `<span class="stars" aria-label="별 ${n}개">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
 const starOf = c => G.M.stars[c]?.s || 0;
+const tail = w => (w.charCodeAt(w.length - 1) - 44032) % 28;                // 마지막 글자의 받침. 0이면 없음
+const ro = w => w + (tail(w) && tail(w) !== 8 ? '으로' : '로'), wa = w => w + (tail(w) ? '과' : '와');
+const pct = n => Math.round(n * 100) + '%';
 
 /* 소리: 기본 꺼짐 */
 let snd = store.get('snd', false), ac;
@@ -75,7 +78,7 @@ function toBattle(){
 }
 function battle(){
   const F = S.fight, f = FOES[F.id], mv = E.intent(S);
-  $('where').textContent = `${STAGES[S.stage].short} ${S.pos[0] + 1}/8칸 · ${NODE[F.kind]}`;
+  $('where').textContent = `${STAGES[S.stage].short} ${S.pos[0] + 1}/8칸 · ${NODE[F.kind]} · ${F.turn}턴`;
   paintSound(); const t = [];
   if (mv.skip) t.push('멈춤'); else {
     if (mv.was) t.push(`공격 ${mv.atk}${mv.times ? ` × ${mv.times}` : ''}`);
@@ -86,7 +89,7 @@ function battle(){
 }
 function paint(F, hp){
   $('foeFill').style.transform = `scaleX(${F.ehp / F.emax})`; $('foeHp').textContent = `${F.ehp} / ${F.emax}`;
-  $('foeChips').innerHTML = [F.eblock && `방어 ${F.eblock}`, F.burn && `상각 ${F.burn}`, F.str && `공격력 +${F.str}`, F.cut && `다음 공격 −${F.cut}`].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+  $('foeChips').innerHTML = [F.eblock && `방어 ${F.eblock}`, F.burn && `상각 ${F.burn}`, F.str && `공격력 +${F.str}`, F.weak && `다음 공격 −${pct(F.weak)}`, F.cut && `다음 공격 −${F.cut}`].filter(Boolean).map(x => `<span>${x}</span>`).join('');
   $('meFill').style.transform = `scaleX(${hp / S.maxhp})`; $('meHp').textContent = `체력 ${hp} / ${S.maxhp}`;
   $('guard').innerHTML = `${ic('def')} ${F.block}`; $('guard').setAttribute('aria-label', `방어 ${F.block}`);
   $('energy').innerHTML = `기력 ${Array.from({length:Math.max(ENERGY, F.energy)}, (_, i) => `<i class="${i < F.energy ? 'on' : ''}"></i>`).join('')}`; $('energy').setAttribute('aria-label', `기력 ${F.energy}`);
@@ -96,7 +99,7 @@ const face = h => `<span class="face f-${h}" style="background-image:url(img/${h
 function team(){
   const F = S.fight, q = E.squad(S), c = F.hand[sel];
   $('team').innerHTML = S.party.map(h => { const need = q.kits[h].need, n = F.ch[h] || 0, on = n >= need, tired = E.tired(S, h, q), fit = c && E.matches(S, h, c);
-    return `<div class="mem${who === h && c ? ' on' : ''}${tired ? ' tired' : ''}"><button type="button" class="m-pick" data-h="${h}" aria-pressed="${who === h && !!c}">${face(h)}<span class="m-t"><b>${HEROES[h].name}</b><small>${c ? `${fit ? '특기' : '위력'} ${Math.round(E.power(S, h, c, q) * 100)}%` : tired ? '지침' : h === 'foreman' && F.psi >= 1 ? `압력 ${Math.round(F.psi)}` : HEROES[h].role}</small></span></button>
+    return `<div class="mem${who === h && c ? ' on' : ''}${tired ? ' tired' : ''}"><button type="button" class="m-pick" data-h="${h}" aria-pressed="${who === h && !!c}">${face(h)}<span class="m-t"><b>${HEROES[h].name}</b><small>${c ? `${fit ? '특기' : '위력'} ${Math.round(E.power(S, h, c, q) * 100)}%` : tired ? '지침' : h === 'foreman' && F.psi >= 1 ? `압력 ${Math.round(F.psi)}` : h === 'rookie' && S.grow ? `위력 +${pct(E.growth(S, q.kits.rookie))}` : HEROES[h].role}</small></span></button>
       <button type="button" class="m-skill${on ? ' ready' : ''}" data-s="${h}" ${on ? '' : 'disabled'} aria-label="${HEROES[h].act.name}, 충전 ${n}/${need}"><i style="--p:${n / need}"></i><span>${on ? HEROES[h].act.name : `기술 ${n}/${need}`}</span></button></div>`; }).join('');
 }
 function tray(){
@@ -110,9 +113,9 @@ function hand(){
 }
 function info(){
   const F = S.fight, c = F.hand[sel], any = F.hand.some((_, i) => E.canPlay(S, i));
-  $('solve').disabled = !c || !E.canPlay(S, sel); $('solve').textContent = c && who ? `${HEROES[who].name}로 풀기` : '풀기';
+  $('solve').disabled = !c || !E.canPlay(S, sel); $('solve').textContent = c && who ? `${ro(HEROES[who].name)} 풀기` : '풀기';
   $('end').classList.toggle('primary', !any); $('solve').classList.toggle('primary', any);
-  const buff = [F.next && `다음 공격 ${F.next}배`, F.hint && '다음 문제에 힌트', F.rush && '다음 정답 1.5배'].filter(Boolean).join(', ');
+  const buff = [F.next && `다음 공격 ${F.next}배`, F.red && `다음 공격 피해 ${F.red} 추가`, F.free && '다음 카드 기력 0', F.tn?.share && `이번 턴 위력 +${pct(F.tn.share)}`, F.hint && '다음 문제에 힌트', F.rush && '다음 정답 1.4배'].filter(Boolean).join(', ');
   if (!c) $('info').innerHTML = (any ? '쓸 카드를 고르세요.' : '기력을 다 썼어요. 턴을 넘기세요.') + (buff ? ` <b>${buff}</b>` : '');
   else if (c.curse) $('info').innerHTML = `<b>저주, ${CARDS[c.c].name}</b><br>맞히면 사라지고 체력 4 회복. 쥐고 턴을 넘기면 체력 2 감소.`;
   else $('info').innerHTML = `<b>${CARDS[c.c].name}</b> ${gtag(CARDS[c.c].g)}${E.canPlay(S, sel) ? '' : ' 기력 부족'}<br>${effLong(c)}`;
@@ -128,7 +131,10 @@ $('team').onclick = async e => {
   if (b.dataset.h){ if (sel < 0) return heroTip(b.dataset.h); who = b.dataset.h; sfx.card(); team(); info(); }
   if (b.dataset.s){ const h = b.dataset.s, ev = E.skill(S, h); if (!ev) return; await cast(h, HEROES[h].act.name, ev); }
 };
-function heroTip(h){ const k = HEROES[h]; pop(`${k.name}`, `<p>${k.trait}</p><p><b>기술, ${k.act.name}</b><br>${k.act.text}</p>${G.M.heroes[h].sk.filter(Boolean).map(id => { const s = k.skills.flat().find(x => x.id === id); return `<p><b>${s.name}</b><br>${s.text}</p>`; }).join('')}`); }
+function heroTip(h){
+  const k = HEROES[h], q = E.squad(S), kit = q.kits[h], line = (n, t) => `<li><b>${n}</b><br>${t}</li>`, group = (t, l) => l.length ? `<h3 class="h">${t}</h3><ul class="plain-l">${l.join('')}</ul>` : '';
+  pop(k.name, `<ul class="plain-l">${line('고유 특성', k.trait)}${line(`기술, ${k.act.name}`, k.act.text)}</ul>${group('스킬', kit.sk.map(id => k.skills.flat().find(x => x.id === id)).map(x => line(x.name, x.text)))}${group('선택 특성', kit.tr.map(t => line(TRAITS[t].name, TRAITS[t].text)))}${group('켜진 조합 특성', q.combo.filter(c => COMBOS[c].of.includes(h)).map(c => line(COMBOS[c].name, COMBOS[c].text)))}`);
+}
 $('tray').onclick = e => {
   const b = e.target.closest('button'); if (!b || busy) return;
   if ('relics' in b.dataset) return pop('가진 유물', S.relics.length ? `<ul class="rows">${S.relics.map(r => `<li>${gi('r-' + r)}<span><b>${RELICS[r].name}</b> ${gtag(RELICS[r].g)}<br>${RELICS[r].text}</span></li>`).join('')}</ul>` : '<p>아직 없어요.</p>');
@@ -136,10 +142,11 @@ $('tray').onclick = e => {
   pop(it.name, `<div class="big-i">${gi('c-' + S.items[i])}</div><p>${it.text}</p>`, '쓰기', async () => { const ev = E.useItem(S, i); if (ev) await cast(null, it.name, ev); }, '닫기');
 };
 // 기술·소모품 연출. 피해가 있으면 타격, 없으면 보조
+const BLOW = {stoker:'furnace', scale:'weigh'};
 async function cast(h, name, ev){
   busy = true; const hit = ev.find(x => x.t === 'hit'), r = E.settle(S), F0 = S.fight, words = ev.map(evText).filter(Boolean).join(', '); save(); sel = -1; dealt = true;
   $('log').textContent = `${name}${words ? ': ' + words : ''}`; const act = h || S.party[0], F = F0 || {...lastF, ehp:0};
-  if (hit && hit.n) await Scene.strike(act, 'fire', {crit:hit.n > 24, name}, p => { fx(hit.n, hit.n > 24 ? 'big' : '', p); sfx.crit(); if (F0) paint(F0, S.hp); });
+  if (hit && hit.n) await Scene.strike(act, BLOW[h] || 'fire', {crit:hit.n > 24, name}, p => { fx(hit.n, hit.n > 24 ? 'big' : '', p); sfx.crit(); if (F0) paint(F0, S.hp); });
   else await Scene.support(act, {name, guard:ev.some(x => x.t === 'block'), heal:ev.some(x => x.t === 'heal' && x.n)}, () => { const b = ev.find(x => x.t === 'block'); fx(b ? `방어 ${b.n}` : name, 'ok', {x:$('foe').clientWidth * .4, y:$('foe').clientHeight * .5}); sfx.block(); if (F0) paint(F0, S.hp); });
   if (r) return finish(r, F.id);
   battle(); busy = false;
@@ -162,7 +169,7 @@ const LINE = {
 const line = k => LINE[k][Math.random() * LINE[k].length | 0];
 function evText(x){
   return {hit:() => x.crit ? `${line('crit')} 피해 ${x.n}` : `피해 ${x.n}`, block:() => `방어 ${x.n}`, burn:() => `상각 ${x.n}`, cut:() => `다음 공격 ${x.n} 감소`, heal:() => x.n ? `체력 ${x.n} 회복` : '', energy:() => `기력 ${x.n} 회복`, coin:() => `잔돈 ${x.n}`,
-    fizzle:() => line('miss'), saved:() => '이월결손금이 저주를 막음', safe:() => '재감사로 저주 없음', block0:() => '방패지기가 막아 카드를 돌려받음', curse:() => `저주 카드 추가: ${CARDS[x.c].name}`, lift:() => (x.n === 0 ? '풀 저주 없음' : '저주 해제') + (x.heal ? `, 체력 ${x.heal} 회복` : ''), stay:() => '저주가 풀리지 않음', echo:() => '한 번 더 발동', buff:() => x.text, rage:() => x.text, star:() => `${CARDS[x.c].name} 별 ${x.n}개`}[x.t]?.() || '';
+    fizzle:() => line('miss'), saved:() => '이월결손금이 저주를 막음', safe:() => '재감사로 저주 없음', block0:() => '방패지기가 막아 카드를 돌려받음', curse:() => `저주 카드 추가: ${CARDS[x.c].name}`, lift:() => (x.n === 0 ? '풀 저주 없음' : '저주 해제') + (x.heal ? `, 체력 ${x.heal} 회복` : ''), stay:() => '저주가 풀리지 않음', echo:() => '한 번 더 발동', draw:() => `카드 ${x.n}장 뽑음`, weak:() => `적의 다음 공격 ${x.n}% 감소`, buff:() => x.text, rage:() => x.text, star:() => `${CARDS[x.c].name} 별 ${x.n}개`}[x.t]?.() || '';
 }
 async function after({ev, c, res, h, old}){
   const F = S.fight, hp = S.hp, id = F.id, r = E.settle(S), hits = ev.filter(x => x.t === 'hit' && !x.side), has = t => ev.find(x => x.t === t), name = CARDS[c.c].name, d = CARDS[c.c];
@@ -191,6 +198,8 @@ $('end').onclick = async () => {
     if (x.t === 'burnhit') await Scene.burn(p => { e = Math.max(0, e - x.n); fx(x.n, '', p); sfx.hit(); say(`상각 피해 ${x.n}`); now(); });
     if (x.t === 'skip'){ say('시계가 멈춰 적이 움직이지 못함'); await wait(500); }
     if (x.t === 'foe') await Scene.foeHit(foe.name, mv.times || 1, x.n, p => { h = Math.max(0, h - x.n); fx(x.n || '막음', x.n ? 'mine' : 'ok', p); x.n ? (sfx.hurt(), bump($('me'), 'hitme')) : sfx.block(); say(x.n ? `피해 ${x.n} 받음` : `피해 ${x.blocked} 전부 막음`); now(); });
+    if (x.t === 'counter') await Scene.burn(p => { e = Math.max(0, e - x.n); fx(x.n, '', p); sfx.hit(); say(`되돌려준 피해 ${x.n}`); now(); }, 'weigh');
+    if (x.t === 'burn') say(`상각 ${x.n}`);
     if (x.t === 'grow'){ Scene.growl(); say(`공격력 ${x.n} 증가`); await wait(480); }
     if (x.t === 'tire' || x.t === 'jam'){ Scene.growl(); say(x.t === 'tire' ? '자료 요구에 시달려 기력 1 감소' : '서류가 막혀 카드 1장 감소'); await wait(480); }
     if (x.t === 'curse'){ Scene.lift(false); say(`저주 카드 추가: ${CARDS[x.c].name}`); await wait(480); }
@@ -209,7 +218,7 @@ async function finish(r, id){
 /* 문제. S.open.at 이 'event'이면 사건 문제 */
 function begin(){
   if (busy || !E.canPlay(S, sel)) return; const c = S.fight.hand[sel], q = QS[c.q], h = E.takeHint(S), cut = h && q.kind !== 'num' ? E.shuffle(['1','2','3','4'].filter(k => k !== q.a)).slice(0, h.n) : [];
-  S.open = {i:sel, h:who || E.best(S, sel), order:q.kind === 'text' ? E.shuffle(['1','2','3','4']) : ['1','2','3','4'], stage:'ask', half:0, expr:'', tape:[], cut, first:!!h && q.kind === 'num', safe:h?.safe || 0}; save(); ask();
+  S.open = {i:sel, h:who || E.best(S, sel), order:q.kind === 'text' ? E.shuffle(['1','2','3','4']) : ['1','2','3','4'], stage:'ask', half:0, expr:'', tape:[], cut, first:!!h && q.kind === 'num', safe:h?.safe || 0, sure:h?.sure || 0}; save(); ask();
 }
 const curQ = () => QS[S.open.at === 'event' ? S.open.q : S.fight.hand[S.open.i].q];
 function head(q, stake){ $('sheet').hidden = false; $('app').inert = true; document.body.style.overflow = 'hidden'; $('sheetTitle').textContent = CARDS[q.card].name; $('stake').textContent = stake; document.querySelector('.seal-stamp')?.remove(); }
@@ -281,9 +290,9 @@ function explain(q, {res = {ok:true}, chosen = null, order = ['1','2','3','4'], 
     <div class="opts" style="margin-top:22px"><p class="src" style="margin:0">'26년 ${q.m}월 기출 ${q.n}번: ${esc(q.q)}</p>${q.kind === 'pick' ? pic(q.fig, '자료') : ''}${order.map((k, i) => `<div class="opt ${k === q.a ? 'good' : k === chosen ? 'bad' : ''}"><span class="k">${CIRC[i]}</span><span>${esc(q.o[k])}${k === q.a ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(q.notes[k])}</small>` : ''}</span></div>`).join('')}</div>`;
 }
 function result(res, chosen){
-  const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.safe = o.safe; let go, stake;
+  const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.safe = o.safe; res.sure = o.sure; let go, stake;
   if (o.at === 'event'){ S.open = null; const out = E.eventAnswer(S, q.id, res); pending = {event:1}; go = '확인'; stake = out; }
-  else { const c = {...S.fight.hand[o.i]}, old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old}; S.open = null; stake = res.ok ? (res.crit ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
+  else { const c = {...S.fight.hand[o.i]}, old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
   save(); head(q, stake); $('sheetBody').innerHTML = explain(q, {res, chosen, order, expr}); $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = false;
   $('sheetFoot').innerHTML = `<button type="button" class="btn primary full" data-go>${go}</button>`;
   const st = document.createElement('div'); st.className = 'seal-stamp' + (res.ok ? '' : ' no'); st.textContent = res.ok ? '승인' : '반려'; $('paper').append(st);
