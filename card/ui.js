@@ -22,10 +22,16 @@ function tone(f, t, type = 'triangle', v = .18, slide = .5, at = 0){
   g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + t);
   o.connect(g).connect(ac.destination); o.start(n); o.stop(n + t);
 }
+function thud(t, v, freq, at = 0){                                    // 잡음을 걸러 만든 타격음
+  if (!snd || !ac) return;
+  const n = ac.sampleRate * t | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.4);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = v; s.connect(f).connect(g).connect(ac.destination); s.start(ac.currentTime + at);
+}
 const sfx = {
   stamp(){ tone(150, .16, 'square', .22, .3); buzz(35); }, no(){ tone(190, .3, 'sawtooth', .12, .45); buzz([25, 50, 25]); },
-  hit(){ tone(320, .14, 'square', .16, .25); }, crit(){ tone(320, .14, 'square', .18, .25); tone(780, .22, 'triangle', .2, 1.4, .07); buzz([20, 30, 50]); },
-  hurt(){ tone(95, .28, 'sawtooth', .22, .5); buzz(70); }, card(){ tone(620, .05, 'triangle', .07, .8); },
+  hit(){ tone(150, .2, 'sine', .4, .3); thud(.2, .5, 2600); buzz(30); }, crit(){ tone(110, .45, 'sine', .55, .3); thud(.4, .8, 3800); tone(1250, .5, 'triangle', .1, .7, .03); buzz([40, 30, 90]); },
+  block(){ tone(520, .22, 'triangle', .2, .6); thud(.12, .3, 5200); buzz(20); }, die(){ tone(90, .7, 'sawtooth', .2, .35); thud(.7, .6, 900, .05); buzz([60, 40, 120]); },
+  hurt(){ tone(95, .3, 'sawtooth', .2, .5); thud(.25, .6, 1500); buzz(80); }, card(){ tone(620, .05, 'triangle', .07, .8); },
   win(){ [523, 659, 784].forEach((f, i) => tone(f, .24, 'triangle', .16, 1, i * .11)); }
 };
 function buzz(p){ if (navigator.vibrate) try { navigator.vibrate(p); } catch(e){} }
@@ -56,10 +62,10 @@ function show(id){ ['title','battle','reward','over'].forEach(x => $(x).hidden =
 function title(){
   show('title');
   const ids = Object.keys(QS), ok = ids.filter(i => prog[i]?.last === 'right').length;
-  $('title').innerHTML = `<div><div class="t-fan" aria-hidden="true">${['gongje','geumyung','gwase'].map(c => `<div class="slip ${CARDS[c].slip}">${slipIn({c})}</div>`).join('')}</div>
-    <h1>마감 전야</h1><p class="t-sub">세무 기출을 맞혀야 전표가 발동해요. 적 셋을 넘기면 마감이에요.</p></div>
-    <ul class="rules"><li><b>전표를 고르면 문제가 나와요.</b> 맞히면 발동, 틀리면 불발이에요.</li>
-      <li><b>틀리면 저주 전표가 와요.</b> 손에 쥐고 턴을 넘기면 체력이 2 줄어요. 같은 단원 문제를 맞히면 사라져요.</li>
+  $('title').innerHTML = `<div><div class="t-stage" aria-hidden="true">${['abacus','pen','shield'].map(k => `<img src="img/${k}-idle.webp" width="${SPR[k].idle[0]}" height="${SPR[k].idle[1]}" alt="">`).join('')}</div>
+    <h1>마감 전야</h1><p class="t-sub">세무 기출을 맞혀야 전표가 발동해요.<br>적 셋을 넘기면 마감이에요.</p></div>
+    <ul class="rules"><li><b>전표를 고르면 문제가 나와요.</b> 맞히면 펜잡이, 방패지기, 셈술사가 나서고 틀리면 불발이에요.</li>
+      <li><b>틀리면 저주 전표가 와요.</b> 손에 쥐고 턴을 넘기면 체력이 2\u00a0줄어요. 같은 단원 문제를 맞히면 사라져요.</li>
       <li><b>거짓인 부분까지 찾으면 치명타.</b> 계산 문제는 숫자를 직접 입력해야 온전한 위력이 나와요.</li></ul>
     <div class="t-act">${S ? '<button class="btn primary" id="cont" type="button">이어서 하기</button><button class="btn" id="new" type="button">새로 시작</button>' : '<button class="btn primary" id="new" type="button">시작하기</button>'}
     <p class="t-rec">${rec.runs ? `${rec.runs}판 중 ${rec.clears}판 마감 성공. ` : ''}세무 기출 ${ids.length}문항 중 ${ok}문항 맞힘</p></div>`;
@@ -68,6 +74,7 @@ function title(){
 }
 function route(){
   if (!S) return title();
+  if (S.phase === 'battle' && !S.open && E.settle(S)) save();          // 타격 연출 중에 닫았던 판
   if (S.phase === 'reward') return reward();
   if (S.phase === 'clear' || S.phase === 'lose') return over();
   show('battle'); sel = -1; busy = false; battle();
@@ -84,16 +91,17 @@ function battle(){
   if (mv.guard) t.push(`방어 ${mv.guard}`); if (mv.tire) t.push('내 기력 1 감소'); if (mv.grow) t.push(`공격력 ${mv.grow} 증가`);
   $('intent').innerHTML = `${ic(mv.grow ? 'grow' : mv.tire ? 'tire' : 'atk')}<span>다음 행동: ${t.join(', ')}</span>`;
   $('intent').className = 'intent' + (mv.atk ? '' : ' soft');
-  if ($('foeArt').dataset.id !== f.id){ $('foeArt').dataset.id = f.id; $('foeArt').innerHTML = ART[f.id]; }
-  $('foeName').textContent = f.name;
+  Scene.foe(f.id); $('foeName').textContent = f.name; paint(F, S.hp);
+  $('relics').innerHTML = S.relics.map(r => `<span>${RELICS[r].name}: ${RELICS[r].text}</span>`).join('');
+  hand();
+}
+function paint(F, hp){
   $('foeFill').style.transform = `scaleX(${F.ehp / F.emax})`; $('foeHp').textContent = `${F.ehp} / ${F.emax}`;
   $('foeChips').innerHTML = [F.eblock && `방어 ${F.eblock}`, F.burn && `상각 ${F.burn}`, F.str && `공격력 +${F.str}`, F.cut && `다음 공격 −${F.cut}`].filter(Boolean).map(x => `<span>${x}</span>`).join('');
-  $('meFill').style.transform = `scaleX(${S.hp / MAXHP})`; $('meHp').textContent = `체력 ${S.hp} / ${MAXHP}`;
+  $('meFill').style.transform = `scaleX(${hp / MAXHP})`; $('meHp').textContent = `체력 ${hp} / ${MAXHP}`;
   $('guard').innerHTML = `${ic('def')} ${F.block}`; $('guard').setAttribute('aria-label', `방어 ${F.block}`);
   $('energy').innerHTML = `기력 ${Array.from({length:Math.max(ENERGY, F.energy)}, (_, i) => `<i class="${i < F.energy ? 'on' : ''}"></i>`).join('')}`;
   $('energy').setAttribute('aria-label', `기력 ${F.energy}`);
-  $('relics').innerHTML = S.relics.map(r => `<span>${RELICS[r].name}: ${RELICS[r].text}</span>`).join('');
-  hand();
 }
 function hand(){
   const H = S.fight.hand, n = H.length, w = Math.min(520, innerWidth) - 32, cw = 98, step = n > 1 ? Math.min(cw + 8, (w - cw) / (n - 1)) : 0;
@@ -119,45 +127,60 @@ $('hand').onclick = e => {
 $('solve').onclick = () => begin();
 $('sound').onclick = () => { snd = !snd; store.set('snd', snd); $('sound').innerHTML = ic(snd ? 'snd' : 'mute'); $('sound').setAttribute('aria-label', snd ? '소리 끄기' : '소리 켜기'); sfx.stamp(); };
 $('quit').onclick = () => { save(); title(); };
-function fx(txt, cls = ''){ const d = document.createElement('div'); d.className = 'fx ' + cls; d.textContent = txt; d.setAttribute('aria-hidden', 'true'); $('foe').append(d); setTimeout(() => d.remove(), 1050); }
+function fx(txt, cls = '', p){ const d = document.createElement('div'); d.className = 'fx ' + cls; d.innerHTML = txt; d.setAttribute('aria-hidden', 'true'); if (p){ d.style.setProperty('--fx', Math.max(60, Math.min($('foe').clientWidth - 60, p.x)) + 'px'); d.style.setProperty('--fy', Math.max(cls === 'big' ? 104 : 64, p.y - 22) + 'px'); } $('foe').append(d); setTimeout(() => d.remove(), 1300); }
 function bump(el, c){ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); setTimeout(() => el.classList.remove(c), 450); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const LINE = {
+  crit:['거짓의 급소를 꿰뚫었다.', '한 획으로 끝장을 냈다.', '장부는 거짓말을 하지 않는다.'],
+  kill:['또 하나가 문서고의 먼지로 돌아간다.', '마감까지 한 걸음 더.'],
+  miss:['먹물만 번졌다.', '전표가 손에서 바스러진다.'],
+  low:['촛불이 꺼져 간다. 물러설 곳은 없다.']
+};
+const line = k => LINE[k][Math.random() * LINE[k].length | 0];
 
-async function after(ev){
-  const log = [];
-  busy = true; dealt = true; sel = -1; battle();
+async function after({ev, c, res}){
+  const log = [], F = S.fight, hp = S.hp, r = E.settle(S), hit = ev.find(x => x.t === 'hit'), has = t => ev.find(x => x.t === t);
+  save(); busy = true; dealt = true; sel = -1;
+  r ? $('hand').innerHTML = '' : hand();
+  const show = () => paint(F, hp), [who, kind] = ACT[c.c], name = CARDS[c.c].name;
   for (const x of ev){
-    if (x.t === 'hit'){ fx(x.n, x.crit ? 'big' : ''); bump($('foeArt'), 'hitme'); x.crit ? sfx.crit() : sfx.hit(); log.push(x.crit ? `치명타! 피해 ${x.n}` : `피해 ${x.n}`); }
+    if (x.t === 'hit') log.push(x.crit ? `${line('crit')} 피해 ${x.n}` : `피해 ${x.n}`);
     if (x.t === 'block') log.push(`방어 ${x.n}`);
     if (x.t === 'burn') log.push(`상각 ${x.n}`);
     if (x.t === 'cut') log.push(`다음 공격 ${x.n} 감소`);
     if (x.t === 'heal' && x.n) log.push(`체력 ${x.n} 회복`);
     if (x.t === 'energy') log.push('기력 1 회복');
-    if (x.t === 'fizzle') log.push('전표 불발');
+    if (x.t === 'fizzle') log.push(line('miss'));
     if (x.t === 'saved') log.push('이월결손금이 저주를 막음');
     if (x.t === 'curse') log.push('다음에 뽑는 카드는 저주');
     if (x.t === 'lift') log.push(`저주 해제${x.heal ? `, 체력 ${x.heal} 회복` : ''}`);
     if (x.t === 'stay') log.push('저주가 풀리지 않음');
   }
-  $('log').textContent = log.join(', ');
-  const r = E.settle(S); save();
-  if (r){ await wait(850); finish(r); } else busy = false;
+  const tell = () => { $('log').textContent = log.join(', ').replace(/\.,/g, '.'); };
+  if (c.curse){ tell(); show(); await Scene.lift(!!has('lift')); }
+  else if (has('fizzle')){ tell(); show(); fx('불발', 'miss'); await Scene.fizzle(who, {name, curse:!!has('curse')}); }
+  else if (hit){
+    await Scene.strike(who, kind, {crit:hit.crit, weak:!!res.half, name}, p => { fx(hit.crit ? `<small>치명타</small>${hit.n}` : hit.n || '막힘', hit.crit ? 'big' : '', p); hit.crit ? sfx.crit() : sfx.hit(); show(); tell(); });
+  } else await Scene.support(who, {name, heal:!!has('heal')}, () => { const b = has('block'); fx(b ? `방어 ${b.n}` : '기력 1', 'ok', {x:$('foe').clientWidth * .4, y:$('foe').clientHeight * .5}); sfx.block(); show(); tell(); });
+  if (r){ if (r !== 'lose'){ $('log').textContent = line('kill'); sfx.die(); await Scene.die(r === 'clear'); } return finish(r); }
+  battle(); busy = false;
 }
 $('end').onclick = async () => {
   if (busy) return; busy = true; sel = -1;
-  const ev = E.endTurn(S, prog), r = E.settle(S); save();
-  const log = [];
-  $('hand').innerHTML = '';
+  const F = S.fight, mv = E.intent(S), foe = FOES[S.floor], hp0 = S.hp, e0 = F.ehp, b0 = F.block, ev = E.endTurn(S, prog), hp = S.hp, r = E.settle(S); save();
+  const log = [], say = x => { log.push(x); $('log').textContent = log.join(', '); };
+  let h = hp0, e = e0; const now = () => paint({...F, ehp:e, block:b0}, h);
+  $('hand').innerHTML = ''; $('info').textContent = '적의 차례예요.'; $('solve').disabled = true; now();
   for (const x of ev){
-    if (x.t === 'cursehit'){ log.push(`저주 피해 ${x.n}`); }
-    if (x.t === 'burnhit'){ fx(x.n); bump($('foeArt'), 'hitme'); sfx.hit(); log.push(`상각 피해 ${x.n}`); await wait(380); }
-    if (x.t === 'foe'){ bump($('foeArt'), 'lunge'); await wait(150); fx(x.n ? `−${x.n}` : '막음', 'mine'); if (x.n){ sfx.hurt(); bump($('me'), 'hitme'); } log.push(x.n ? `피해 ${x.n} 받음` : `피해 ${x.blocked} 전부 막음`); }
-    if (x.t === 'grow') log.push('가산세가 불어나 공격력 증가');
-    if (x.t === 'tire') log.push('자료 요구에 시달려 이번 턴 기력 감소');
+    if (x.t === 'cursehit'){ h -= x.n; say(`저주 피해 ${x.n}`); fx(x.n, 'mine', {x:$('foe').clientWidth * .28, y:$('foe').clientHeight * .5}); sfx.hurt(); now(); await Scene.lift(false); }
+    if (x.t === 'burnhit') await Scene.burn(p => { e = Math.max(0, e - x.n); fx(x.n, '', p); sfx.hit(); say(`상각 피해 ${x.n}`); now(); });
+    if (x.t === 'foe') await Scene.foeHit(foe.name, mv.times || 1, x.n, p => { h = Math.max(0, h - x.n); fx(x.n || '막음', x.n ? 'mine' : 'ok', p); x.n ? (sfx.hurt(), bump($('me'), 'hitme')) : sfx.block(); say(x.n ? `피해 ${x.n} 받음` : `피해 ${x.blocked} 전부 막음`); now(); });
+    if (x.t === 'grow'){ Scene.growl(); say('가산세가 불어나 공격력 증가'); await wait(520); }
+    if (x.t === 'tire'){ Scene.growl(); say('자료 요구에 시달려 이번 턴 기력 감소'); await wait(520); }
   }
-  $('log').textContent = log.join(', ');
-  if (r){ await wait(800); return finish(r); }
-  await wait(180); dealt = false; battle(); busy = false;
+  if (r){ if (r !== 'lose'){ $('log').textContent = line('kill'); sfx.die(); await Scene.die(r === 'clear'); } else await wait(700); return finish(r); }
+  if (hp <= 15 && hp < hp0) $('log').textContent = line('low');
+  dealt = false; battle(); busy = false;
 };
 function finish(r){
   busy = false;
@@ -251,7 +274,7 @@ function spot(){
 let pending = null;
 function result(res, chosen){
   const o = S.open, q = curQ(), order = o.order, expr = o.expr;
-  pending = E.play(S, prog, o.i, res); S.open = null; save();
+  const c = {...S.fight.hand[o.i]}; pending = {ev:E.play(S, prog, o.i, res), c, res}; S.open = null; save();
   head(q, res.ok ? (res.crit ? '치명타' : res.half ? '위력 60%' : '발동') : '불발');
   let h = '';
   if (res.tried !== undefined && !res.crit) h += `<p class="src">정답은 맞혔고, 거짓인 부분은 아래 붉은 글자예요.</p>`;
@@ -263,7 +286,7 @@ function result(res, chosen){
   }
   $('sheetBody').innerHTML = h; $('sheetBody').scrollTop = 0;
   $('sheetFoot').hidden = false;
-  $('sheetFoot').innerHTML = `<button type="button" class="btn primary full" data-go>${res.ok ? '전표 내기' : '알겠어요'}</button>`;
+  $('sheetFoot').innerHTML = `<button type="button" class="btn primary full" data-go>${!res.ok ? '알겠어요' : c.curse ? '저주 풀기' : CARDS[c.c].dmg ? '때리기' : '전표 내기'}</button>`;
   const st = document.createElement('div'); st.className = 'seal-stamp' + (res.ok ? '' : ' no'); st.textContent = res.ok ? '승인' : '반려'; $('paper').append(st);
   setTimeout(() => { st.style.transition = 'opacity .4s'; st.style.opacity = 0; }, 1100);
   $('paper').classList.remove('thunk'); void $('paper').offsetWidth; $('paper').classList.add('thunk');
@@ -298,6 +321,7 @@ addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); const b = $('sheetFoot').querySelector('[data-submit]'); b.disabled ? press('=') : b.click(); }
   } else if (/^[1-6]$/.test(e.key)) $('sheetBody').querySelectorAll('button.opt,button.seg')[e.key - 1]?.click();
 });
-addEventListener('resize', () => { if (S?.phase === 'battle' && !$('battle').hidden && !busy) hand(); });
+addEventListener('resize', () => { if (S?.phase === 'battle' && !$('battle').hidden && !busy){ Scene.layout(); hand(); } });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+Scene.mount($('foe'));
 S && S.open ? route() : title();

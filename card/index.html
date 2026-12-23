@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>마감 전야 시험판</title>
 <meta name="description" content="재경관리사 세무 기출로 싸우는 카드 게임 시험판">
-<meta name="theme-color" content="#1d352b">
+<meta name="theme-color" content="#131217">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="songmyung.woff" as="font" type="font/woff" crossorigin>
@@ -33,12 +33,12 @@
       <button class="iconbtn" id="sound" type="button"></button>
       <button class="textbtn" id="quit" type="button">나가기</button>
     </header>
-    <div class="foe" id="foe">
+    <div class="stage" id="foe">
+      <div id="scene" aria-hidden="true"><div class="bg"></div><div class="torch"></div><div class="dim"></div></div>
+      <canvas id="fxc" aria-hidden="true"></canvas>
+      <p id="skill" aria-hidden="true"></p>
       <p class="intent" id="intent"></p>
-      <div class="foe-art" id="foeArt" aria-hidden="true"></div>
-      <h1 class="foe-name" id="foeName"></h1>
-      <div class="bar foe-bar"><i id="foeFill"></i><b id="foeHp"></b></div>
-      <div class="chips" id="foeChips"></div>
+      <div class="plate"><h1 class="foe-name" id="foeName"></h1><div class="bar foe-bar"><i id="foeFill"></i><b id="foeHp"></b></div><div class="chips" id="foeChips"></div></div>
     </div>
     <p class="log" id="log" aria-live="polite"></p>
     <div class="me" id="me">
@@ -70,7 +70,8 @@
 
 <script src="questions.js"></script>
 <script src="engine.js"></script>
-<script src="art.js"></script>
+<script src="fx.js"></script>
+<script src="scene.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>
