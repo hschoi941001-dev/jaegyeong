@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>마감 전야 시험판</title>
+<meta name="description" content="재경관리사 세무 기출로 싸우는 카드 게임 시험판">
+<meta name="theme-color" content="#1d352b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="songmyung.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-atk" viewBox="0 0 20 20"><path d="M4 16 15 5l1-3 2 2-3 1L6 18zM3 12l5 5"/></symbol>
+    <symbol id="i-def" viewBox="0 0 20 20"><path d="M10 2l7 2v5c0 5-3 8-7 9-4-1-7-4-7-9V4z"/></symbol>
+    <symbol id="i-tire" viewBox="0 0 20 20"><path d="M2 5h6l2 2h8v10H2zM6 12h8"/></symbol>
+    <symbol id="i-grow" viewBox="0 0 20 20"><path d="M3 17 8 11l3 3 6-9M12 5h5v5"/></symbol>
+    <symbol id="i-snd" viewBox="0 0 20 20"><path d="M3 8v4h3l4 4V4L6 8zM13 7c2 2 2 4 0 6M15 4c4 4 4 8 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 20 20"><path d="M3 8v4h3l4 4V4L6 8zM13 8l5 5M18 8l-5 5"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 20 20"><path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/></symbol>
+  </defs>
+</svg>
+
+<main id="app">
+  <section id="title" class="screen" hidden></section>
+
+  <section id="battle" class="screen" hidden aria-label="전투">
+    <header class="top">
+      <ol class="floors" id="floors" aria-label="진행"></ol>
+      <button class="iconbtn" id="sound" type="button"></button>
+      <button class="textbtn" id="quit" type="button">나가기</button>
+    </header>
+    <div class="foe" id="foe">
+      <p class="intent" id="intent"></p>
+      <div class="foe-art" id="foeArt" aria-hidden="true"></div>
+      <h1 class="foe-name" id="foeName"></h1>
+      <div class="bar foe-bar"><i id="foeFill"></i><b id="foeHp"></b></div>
+      <div class="chips" id="foeChips"></div>
+    </div>
+    <p class="log" id="log" aria-live="polite"></p>
+    <div class="me" id="me">
+      <div class="bar me-bar"><i id="meFill"></i><b id="meHp"></b></div>
+      <span class="guard" id="guard"></span>
+      <span class="energy" id="energy"></span>
+    </div>
+    <div class="relics" id="relics"></div>
+    <div class="hand" id="hand"></div>
+    <footer class="act">
+      <p id="info" class="info"></p>
+      <button class="btn primary" id="solve" type="button">풀기</button>
+      <button class="btn" id="end" type="button">턴 넘기기</button>
+    </footer>
+  </section>
+
+  <section id="reward" class="screen plain" hidden></section>
+  <section id="over" class="screen plain" hidden></section>
+</main>
+
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="paper" id="paper">
+    <header class="sheet-head"><h2 id="sheetTitle" tabindex="-1"></h2><p id="stake"></p></header>
+    <div class="sheet-body" id="sheetBody"></div>
+    <footer class="sheet-foot" id="sheetFoot"></footer>
+  </div>
+</div>
+<dialog id="zoom" class="zoom"><div class="zoom-in"></div><button type="button" class="btn primary" id="zoomClose">닫기</button></dialog>
+
+<script src="questions.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
