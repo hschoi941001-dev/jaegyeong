@@ -10,6 +10,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="songmyung.woff" as="font" type="font/woff" crossorigin>
+<script>/* 파일 하나를 못 받아 화면이 안 뜨면 다시 엶. 1분에 한 번까지만 */addEventListener("error",e=>{const t=e.target;if((t.tagName==="SCRIPT"||t.rel==="stylesheet")&&Date.now()-(+sessionStorage.jgAgain||0)>6e4){sessionStorage.jgAgain=Date.now();setTimeout(()=>location.reload(),900)}},true)</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
