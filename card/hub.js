@@ -266,7 +266,7 @@ function lNote(){ const s = SUBJ(), n = M().notes.filter(i => s.some(c => c.id =
 function lDex(){
   const on = logCh === 'r' ? 'r' : lc(), seg = chSeg(on, [...SUBJ().map(c => [c.id, SUBJ().length > 1 ? c.sub : '적']), ['r', '유물']]);
   if (on === 'r') return `<div class="seg-top">${seg}</div><h2 class="h">유물 ${M().relics.length} / ${Object.keys(RELICS).length}</h2><ul class="rows">${Object.entries(RELICS).sort((a, b) => a[1].g - b[1].g).map(([k, r]) => { const y = M().relics.includes(k); return `<li class="${y ? '' : 'no'}">${gi('r-' + k)}<span><b>${y ? r.name : '모르는 유물'}</b> ${gtag(r.g)}<br><small>${y ? r.text : '얻으면 기록돼요'}</small></span></li>`; }).join('')}</ul>`;
-  const all = foesOf(on), left = new Set(all), part = CHAPTERS[on].st.map(s => { const t = STAGES[s]; return [`지하 ${s + 1}층 ${t.short}`, uniq([...t.foes, ...t.enc.flat(), ...t.elite, ...[].concat(t.boss)]).filter(k => left.delete(k))]; }); if (left.size) part.push(['여러 층에서 만나는 적', [...left]]);
+  const all = foesOf(on), left = new Set(all), part = CHAPTERS[on].st.map(s => { const t = STAGES[s]; return [`지하 ${s + 1}층 ${t.short}`, uniq([...t.foes, ...t.enc.flat(), ...t.elite, ...[].concat(t.boss).flatMap(f => [f, ...FOES[f].moves.flatMap(m => m.call || [])])]).filter(k => left.delete(k))]; }); if (left.size) part.push(['여러 층에서 만나는 적', [...left]]);
   const row = k => { const f = FOES[k], n = M().foes[k], rank = f.boss ? '우두머리' : f.elite ? '정예' : f.aide ? '부하' : ''; return `<li class="${n ? '' : 'no'}"><span class="d-art">${img(f.art)}</span><span><b>${n ? f.name : '만나지 못한 적'}</b> <small>${[rank, n ? `${n}번 처리` : ''].filter(Boolean).join(', ')}</small><br><small>${n ? f.lore : '처리하면 기록돼요'}</small>${n ? foeWords(k).map(t => `<small class="trick">${t}</small>`).join('') : ''}</span></li>`; };
   return `<div class="seg-top">${seg}</div><p class="hint">${CHAPTERS[on].sub} 적 ${all.filter(k => M().foes[k]).length} / ${all.length}</p>${part.map(([t, l]) => l.length ? `<h2 class="h">${t}</h2><ul class="rows dex">${l.map(row).join('')}</ul>` : '').join('')}`;
 }
@@ -383,7 +383,7 @@ $('over').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 
 /* 새 버전. BUILD는 이 화면이 몇 번째 판인지(sw.py가 sw.js와 함께 고침). 저장된 판 번호는 서비스 워커가 만든 저장소 이름 jgcard-N.
    새 판이 자리를 잡으면 처음 화면과 사무실에서는 한 번 다시 열고, 판 안에서는 알림만 띄웠다가 사무실로 나올 때 다시 엶 */
-const APP = '2.0', BUILD = 7, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
+const APP = '2.1', BUILD = 8, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
 let stale = 0, asked = Date.now();
 const savedNo = async () => { try { return Math.min(...(await caches.keys()).map(k => +(/^jgcard-(\d+)$/.exec(k) || [])[1]).filter(Boolean)); } catch(e){ return 0; } };
 async function askNo(){ const n = await savedNo(); if ($('verNo')) $('verNo').textContent = n > 0 && n < Infinity ? `jgcard-${n}` : '없음'; }

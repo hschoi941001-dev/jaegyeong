@@ -84,9 +84,9 @@ function makeMeta(M, QS, prog, rnd = Math.random){
 
   /* 인물 능력 합계 */
   function kit(h){
-    const H = M.heroes[h], o = {pow:0, crit:0, hp:0, guard:0, flat:0, curse:0, charge:0, coin:0, xp:0, draw:0, leech:0, fresh:0, legend:0};
+    const H = M.heroes[h], o = {pow:0, crit:0, hp:0, guard:0, flat:0, curse:0, charge:0, coin:0, xp:0, draw:0, leech:0, fresh:0, legend:0, gear:0};
     for (const u of [H.w, H.a]){
-      const it = u && find(u); if (!it) continue;
+      const it = u && find(u); if (!it) continue; o.gear += GEAR_SCALE[it.g] / 2;
       if (isW(it.k)){ o.pow += WPOW[it.g]; if (it.g === 4) o.legend = 1; } else { const a = ACCS[it.k.slice(2)]; o[a.k] += a.v[it.g]; }
       if (it.x === 'pow') o.pow += .05; if (it.x === 'crit') o.crit += .1; if (it.x === 'hp') o.hp += 4; if (it.x === 'guard') o.guard += 3;
       if (it.x === 'leech') o.leech = 1; if (it.x === 'draw') o.draw = 1; if (it.x === 'fresh') o.fresh = 1;

@@ -25,12 +25,14 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     const low = Object.keys(CARDS).filter(c => CARDS[c].g < 2 && inCh(c, st) && (byCard[c].length > 3 || chance(.4))), here = low.filter(c => CARDS[c].st === st).sort((a, b) => need(a) - need(b)), old = low.filter(c => CARDS[c].st < st).sort((a, b) => need(a) - need(b));
     const deck = [], put = l => { for (const c of l) if (deck.length < 8 && !deck.includes(c)) deck.push(c); }, cnt = s => deck.filter(c => CARDS[c].slip === s).length;
     put(here.filter(c => CARDS[c].slip === 'atk').slice(0, 4)); put(here.filter(c => CARDS[c].slip === 'def').slice(0, 2)); put(here.filter(c => CARDS[c].slip === 'skill').slice(0, 1));
-    put(old.filter(c => CARDS[c].slip === (cnt('def') < 2 ? 'def' : 'atk')).slice(0, 2)); put(here); put(old);
+    const from = (s, n) => put(old.filter(c => CARDS[c].slip === s).slice(0, n));
+    if (STAGES[st].match && cnt('def') > 1){ from('def', 1); from(cnt('skill') ? 'atk' : 'skill', 1); } else from(cnt('def') < 2 ? 'def' : 'atk', 2);   // 재무·원가는 앞 층 카드에서 방어와 보조를 한 장씩 먼저 채움
+    put(here); put(old);
     for (const c of here.slice().sort((a, b) => byCard[b].length - byCard[a].length)) if (deck.length < 8) deck.push(c);   // 단원이 적은 층은 문항이 많은 카드를 한 장씩 더
     return deck.map(c => ({c, up:0}));
   }
   function newRun(o){
-    const q = G.squad(o.party), S = {v:3, stage:o.stage, diff:o.diff || 0, scale:levelScale(o.stage, o.party.reduce((a, h) => a + M.heroes[h].lv, 0) / o.party.length), party:o.party.slice(), maxhp:q.hp, hp:q.hp, coin:30 + q.shelf, relics:[], items:[], deck:startDeck(o.stage), recent:[], streak:0,
+    const q = G.squad(o.party), S = {v:3, stage:o.stage, diff:o.diff || 0, scale:levelScale(o.stage, o.party.map(h => q.kits[h])), party:o.party.slice(), maxhp:q.hp, hp:q.hp, coin:30 + q.shelf, relics:[], items:[], deck:startDeck(o.stage), recent:[], streak:0,
       phase:'map', pos:null, map:makeMap(o.stage), fight:null, offer:null, log:[], grow:q.kits.rookie?.legend ? .15 : 0, stats:{n:0, right:0, crit:0, typed:0, cursed:0, cleared:0, best:0, wins:0, wrong:[], ink:0, gear:[], xp:0, by:{}}};
     S.goals = pickGoals(o.stage);
     for (let i = 0; i < q.machine && S.items.length < q.slots; i++) S.items.push('coffee');
@@ -129,6 +131,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     sweeper:(S, q) => G.long(q), cook:(S, q) => prog[q.id]?.right > 0, guard:S => S.fight.tn.cards >= 2, changer:(S, q, d) => !!S.fight.prev && S.fight.prev !== d.slip, tailor:(S, q, d) => d.cost > 1, winder:(S, q, d, res) => !res || !!res.fast   // 풀기 전에는 빨리 푼다고 봄
   };
   const BONUS = {pen:.25, abacus:.15, shield:.1, audit:.4, collect:.6, foreman:0, courier:.1, rookie:.2, stoker:.1, scale:.3, sweeper:.3, cook:.3, guard:.5, changer:.35, tailor:.3, winder:.2};
+  const BY_SUBJ = [{}, {audit:.75, guard:.85, changer:.5, collect:.9, tailor:.5, winder:.3, scale:.15, shield:.05, stoker:.05}, {}];   // 과목마다 특기 문제가 나오는 비율이 달라, 재무는 이 값으로 바꿔 맞춤
   const matches = (S, h, c, res) => SPEC[h](S, QS[c.q], CARDS[c.c], res);
   const growth = (S, k) => Math.min(k.sk.includes('roo3a') ? .65 : .45, S.grow || 0);
   // 환전상의 환율. 카드를 뽑을 때 정해진 자리(fx)를 지금 범위에 맞춤. 5% 단위
@@ -136,7 +139,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
   // 이 인물이 이 카드를 낼 때의 위력 배율(정답·치명타 전). 적 체력을 보는 조건은 고른 적 기준
   function power(S, h, c, q = squad(S), res){
     const F = S.fight, f = foe(F), n = live(F).length, k = q.kits[h], d = CARDS[c.c], has = s => k.sk.includes(s), T = t => k.tr.includes(t), low = S.hp <= S.maxhp / 2; let p = 1 + k.pow;
-    if (matches(S, h, c, res)) p += BONUS[h] + (k.g >= 3 ? .1 : 0);
+    if (matches(S, h, c, res)) p += (BY_SUBJ[chOf(S.stage)][h] ?? BONUS[h]) + (k.g >= 3 ? .1 : 0);
     if (h === 'foreman') p += has('for7a') ? Math.min(.9, F.turn * .18) : Math.min(.4, F.turn * .08);
     if (h === 'abacus') p += F.aba;
     if (h === 'rookie') p += growth(S, k); if (h === 'courier' && has('cou7a')) p += F.hand.length * .06; if (h === 'scale' && has('sca7b') && S.hp / S.maxhp < f.ehp / f.emax) p += .3;
