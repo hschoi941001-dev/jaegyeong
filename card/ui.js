@@ -411,13 +411,15 @@ function spot(){
   $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = true; $('sheetFoot').innerHTML = ''; $('sheetTitle').focus({preventScroll:true});
 }
 let pending = null;
+// 학습 앱 요약노트로 가는 줄. 하던 화면은 두고 새 창으로 엶. 긴 제목은 가운뎃점 뒤에서 줄이 바뀜
+const noteTo = c => SUM_OF[c] ? `<p class="note-to"><span>요약노트</span>${SUM_OF[c].map(r => `<a href="../#/note/${r}" target="_blank" rel="noopener">${SUMS[r].replaceAll('·', '\u2060·\u200b')}</a>`).join('')}</p>` : '';
 // 해설. 오답 노트에서도 씀
 function explain(q, {res = {ok:true}, chosen = null, order = ['1','2','3','4'], expr = '', plain} = {}){
   const u = q.unit || '원', list = q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''; let h = '';
   if (res.tried !== undefined && !res.crit) h += `<p class="src">정답은 맞혔어요. 거짓인 부분은 아래 붉은 글자예요.</p>`;
-  if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} ${fmt(q.num)}${u}${!res.ok && chosen === null ? ` <span class="false">${fmt(expr)}${u}</span>` : !res.ok && chosen ? ` <span class="false">${esc(q.o[chosen])}</span>` : ''}</p><div class="why"><h3>푸는 법</h3><p>${esc(q.hint)}</p>${list}</div>${body(q).replace('class="src"', 'class="src" style="margin-top:22px"')}`;
+  if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} ${fmt(q.num)}${u}${!res.ok && chosen === null ? ` <span class="false">${fmt(expr)}${u}</span>` : !res.ok && chosen ? ` <span class="false">${esc(q.o[chosen])}</span>` : ''}</p><div class="why"><h3>푸는 법</h3><p>${esc(q.hint)}</p>${list}${noteTo(q.card)}</div>${body(q).replace('class="src"', 'class="src" style="margin-top:22px"')}`;
   const ans = q.seg ? q.seg.map(s => s[0] === '*' ? `<span class="false">${esc(s.slice(1))}</span>` : esc(s)).join(' ') : (q.accepted || [q.a]).map(k => `${q.ofig || q.accepted ? CIRC[+k - 1] + ' ' : ''}${esc(q.o[k])}`).join('<br>');
-  return h + `<p class="q">${ans}</p><div class="why"><h3>${q.seg ? '왜 거짓일까' : '왜 이것일까'}</h3><p>${esc(q.fix)}</p>${list}</div>
+  return h + `<p class="q">${ans}</p><div class="why"><h3>${q.seg ? '왜 거짓일까' : '왜 이것일까'}</h3><p>${esc(q.fix)}</p>${list}${noteTo(q.card)}</div>
     <div class="opts" style="margin-top:22px"><p class="src" style="margin:0">'26년 ${q.m}월 기출 ${q.n}번: ${esc(q.q)}</p>${given(q, 'src')}${q.ofig ? pic(q.ofig, '보기 표') : ''}${order.map((k, i) => `<div class="opt ${isAns(q, k) ? 'good' : k === chosen ? 'bad' : ''}"><span class="k">${CIRC[i]}</span><span>${esc(q.o[k])}${isAns(q, k) ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(q.notes[k])}</small>` : ''}</span></div>`).join('')}</div>`;
 }
 function result(res, chosen){

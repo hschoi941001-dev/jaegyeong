@@ -179,6 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .seg:hover{background:#fbe9e3;border-color:var(--red)}
 .why{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule);font-size:16px;line-height:1.65}
 .why h3{font-size:16px;margin-bottom:4px}
+.note-to{display:grid;grid-template-columns:auto 1fr;column-gap:10px;margin-top:8px;font-size:14px;line-height:1.5}.note-to span{grid-row:1/9;padding:11px 0;color:var(--ink2)}.note-to a{grid-column:2;justify-self:start;padding:11px 0;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:4px}.pop>.pop-b>.note-to span{color:var(--chalk2)}.pop>.pop-b>.note-to a{color:var(--chalk)}
 .steps{display:grid;gap:6px;margin-top:8px;font-variant-numeric:tabular-nums}
 .steps li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
 .steps li:last-child{border:0;font-weight:700}
@@ -470,7 +471,7 @@ blockquote{margin:0;padding:16px 18px;background:var(--paper);color:var(--ink);b
 /* 두 칸 목록의 밑줄이 끊기지 않게 */
 .sum{gap:0}.sum dt{padding-right:16px}
 /* 알림 창 */
-.near{margin:5px 0 0;text-align:center}.pop .btn.on{background:#352b1d;border-color:#e3b44c;color:#f0cf85}
+.near{margin:5px 0 0;text-align:center}.pop .mock{margin-top:16px;padding-top:14px;border-top:1px solid var(--deskline)}.pop .btn.on{background:#352b1d;border-color:#e3b44c;color:#f0cf85}
 /* 이야기: 두 자리. 말하는 이가 앞에 밝게 섬 */
 .story{background:linear-gradient(#0a080c33,#0a080c66 50%,#0a080cd9 72%),var(--bg,url(img/bg.webp)) 50% 60%/cover}
 .st-art{position:relative;display:block;max-width:560px}

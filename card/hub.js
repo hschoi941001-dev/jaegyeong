@@ -116,7 +116,7 @@ function joinTell(l){
 function newsDlg(){
   const was = M().ver, l = SUBJ(), more = l.slice(Math.max(1, was)), row = (i, b, t) => `<li>${gi(i)}<span><b>${b}</b><br><small>${t}</small></span></li>`; M().ver = l.length; save();
   const subj = more.map(c => row(SICON[c.id], `${c.sub} ${G.ids[c.id].length}문항`, `지하 ${c.st[0] + 1}층부터 ${c.st[2] + 1}층까지.<br>서고에서 과목을 고르면 돼요`)).join('');
-  pop('새로 생긴 것', `<ul class="rows">${subj}${was ? '' : `${row('m-codex', `새 적 ${uniq(l.flatMap(c => foesOf(c.id))).length - 9}종`, '한 번에 셋까지 나와요.<br>공격할 적을 눌러 골라요')}${row('a-badge', `새 동료 ${Object.keys(HEROES).length - 10}명`, '청소부와 조리장은 바로 함께 갈 수 있어요.<br>나머지는 조건을 채우면 합류해요')}${row('m-story', '새로 쓴 이야기', '층마다 장면 넷, 동료마다 사연 셋.<br>지난 장면은 기록에서 다시 봐요')}${row('a-watch', `버전 ${APP}`, '기록의 설정에서 버전을 확인하고 새 버전을 받을 수 있어요')}`}</ul>`, '확인');
+  pop('새로 생긴 것', `<ul class="rows">${subj}${row('a-memo', '요약노트', '문제 해설과 단원 화면에서<br>바로 열 수 있어요')}${was ? '' : `${row('m-codex', `새 적 ${uniq(l.flatMap(c => foesOf(c.id))).length - 9}종`, '한 번에 셋까지 나와요.<br>공격할 적을 눌러 골라요')}${row('a-badge', `새 동료 ${Object.keys(HEROES).length - 10}명`, '청소부와 조리장은 바로 함께 갈 수 있어요.<br>나머지는 조건을 채우면 합류해요')}${row('m-story', '새로 쓴 이야기', '층마다 장면 넷, 동료마다 사연 셋.<br>지난 장면은 기록에서 다시 봐요')}${row('a-watch', `버전 ${APP}`, '기록의 설정에서 버전을 확인하고 새 버전을 받을 수 있어요')}`}</ul>`, '확인');
   $('pop').addEventListener('close', () => hub(), {once:true});
 }
 /* 단계 목표와 합격선. 과목마다 따로 */
@@ -135,7 +135,7 @@ function passBox(ch){
 const NEXT_EXAM = {day:'2027-01-30', name:'제130회 1월 30일(토)', note:'접수 1월 5일~12일'};   // 지나면 단추를 숨김
 function examDlg(){
   const put = v => { M().exam = v; save(); const y = scrollY; hub(); scrollTo(0, y); }, x = dayKey() <= NEXT_EXAM.day ? `<button type="button" class="btn full${M().exam === NEXT_EXAM.day ? ' on' : ''}" data-day="${NEXT_EXAM.day}">${NEXT_EXAM.name}</button><p class="hint near">${NEXT_EXAM.note}</p>` : '';
-  const b = pop('시험일', `<p>하루에 세 과목을 봐요. 과목마다 40문항이고, 세 과목 모두 70점 이상이면 합격이에요.</p><p>날짜를 정하면 합격선까지 하루에 몇 문항을 맞히면 되는지 알려 줘요.</p>${x}<label class="date">${x ? '다른 날' : '시험일'} <input type="date" value="${esc(M().exam)}" min="${dayKey()}"></label>${M().exam ? '<button type="button" class="textbtn" data-del>시험일 지우기</button>' : ''}`, '저장', () => put(b.querySelector('input').value), '닫기');
+  const b = pop('시험일', `<p>하루에 세 과목을 봐요. 과목마다 40문항이고, 세 과목 모두 70점 이상이면 합격이에요.</p><p>날짜를 정하면 합격선까지 하루에 몇 문항을 맞히면 되는지 알려 줘요.</p>${x}<label class="date">${x ? '다른 날' : '시험일'} <input type="date" value="${esc(M().exam)}" min="${dayKey()}"></label>${M().exam ? '<button type="button" class="textbtn" data-del>시험일 지우기</button>' : ''}<p class="mock">게임에 없는 '26년 11월 기출 120문항으로 실력을 확인해 보세요.</p><div class="acts"><a class="btn" href="../" target="_blank" rel="noopener">학습 앱에서 실전 응시</a></div>`, '저장', () => put(b.querySelector('input').value), '닫기');
   b.onclick = e => { const n = e.target.closest('[data-day]'); if (n || e.target.closest('[data-del]')){ $('pop').close(); put(n ? n.dataset.day : ''); } };
 }
 function goalPath(ch){ const l = goalsOf(ch), n = M().goals[ch]; return `<details class="more"><summary>${l.length}단계 모두 보기</summary><ol class="rows">${l.map((g, i) => `<li class="${i < n ? 'no' : ''}"><span><b>${i + 1}. ${g[0]}</b><br><small>${g[1]}</small></span><small class="${i < n ? 'done' : ''}">${i < n ? '끝냄' : gift(g[4])}</small></li>`).join('')}</ol></details>`; }
@@ -284,7 +284,7 @@ const duoNames = l => G.combos(l).map(c => `<span class="nb">${COMBOS[c].name}</
 // 고르는 창을 열면 스크롤 상자가 아니라 첫 항목에 포커스를 둠
 const first = b => { b.querySelector('button:not([disabled])')?.focus({preventScroll:true}); return b; };
 function partyDlg(i){ const l = M().party, row = h => heroRow(h, `data-h="${h}"`, {duo:duoNames(l.map((x, k) => k === i ? h : x)), off:l.includes(h) && l[i] !== h ? '함께 감' : ''}), all = Object.keys(HEROES).filter(G.open), b = first(pop('누구와 갈까', `<div class="slots">${[l[i], ...all.filter(h => !l.includes(h)), ...l.filter((_, k) => k !== i)].map(row).join('')}</div>`)); b.onclick = e => { const x = e.target.closest('[data-h]'); if (!x) return; l[i] = x.dataset.h; $('pop').close(); save(); const y = scrollY; hub(); scrollTo(0, y); }; }
-function unitDlg(c){ const l = G.byCard[c]; const b = pop(`${CARDS[c].name}`, `<p>${gtag(CARDS[c].g)} ${stars(starOf(c))}<br>${effLong({c})}</p><ul class="rows">${l.map(i => { const p = prog[i]; return `<li>${p ? `<button type="button" class="unit" data-q="${i}">` : '<span class="unit">'}<span><b>'26년 ${QS[i].m}월 ${QS[i].n}번</b> <small class="${p ? p.last === 'right' ? 'okc' : 'noc' : ''}">${p ? p.last === 'right' ? '맞힘' : '틀림' : '아직 안 봄'}</small></span>${p ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`); b.onclick = e => { const x = e.target.closest('[data-q]'); if (x) review(x.dataset.q); }; }
+function unitDlg(c){ const l = G.byCard[c]; const b = pop(`${CARDS[c].name}`, `<p>${gtag(CARDS[c].g)} ${stars(starOf(c))}<br>${effLong({c})}</p>${noteTo(c)}<ul class="rows">${l.map(i => { const p = prog[i]; return `<li>${p ? `<button type="button" class="unit" data-q="${i}">` : '<span class="unit">'}<span><b>'26년 ${QS[i].m}월 ${QS[i].n}번</b> <small class="${p ? p.last === 'right' ? 'okc' : 'noc' : ''}">${p ? p.last === 'right' ? '맞힘' : '틀림' : '아직 안 봄'}</small></span>${p ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`); b.onclick = e => { const x = e.target.closest('[data-q]'); if (x) review(x.dataset.q); }; }
 function review(i){ const b = pop(CARDS[QS[i].card].name, `<div class="review">${explain(QS[i], {plain:1})}</div>`); b.onclick = e => { const z = e.target.closest('[data-zoom]'); if (z){ $('zoom').firstElementChild.replaceChildren(z.querySelector('img').cloneNode()); $('zoom').showModal(); } }; }
 $('hubMain').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, redo = () => { save(); const y = scrollY; hub(); scrollTo(0, y); };
@@ -383,7 +383,7 @@ $('over').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 
 /* 새 버전. BUILD는 이 화면이 몇 번째 판인지(sw.py가 sw.js와 함께 고침). 저장된 판 번호는 서비스 워커가 만든 저장소 이름 jgcard-N.
    새 판이 자리를 잡으면 처음 화면과 사무실에서는 한 번 다시 열고, 판 안에서는 알림만 띄웠다가 사무실로 나올 때 다시 엶 */
-const APP = '2.1', BUILD = 8, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
+const APP = '2.1.1', BUILD = 9, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
 let stale = 0, asked = Date.now();
 const savedNo = async () => { try { return Math.min(...(await caches.keys()).map(k => +(/^jgcard-(\d+)$/.exec(k) || [])[1]).filter(Boolean)); } catch(e){ return 0; } };
 async function askNo(){ const n = await savedNo(); if ($('verNo')) $('verNo').textContent = n > 0 && n < Infinity ? `jgcard-${n}` : '없음'; }
@@ -402,6 +402,8 @@ async function checkNew(b){
   say(r === null ? '이 브라우저에는 저장된 버전이 없어요. 열 때마다 새로 받아요.' : r === 'off' ? '연결이 끊겨 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.' : r === 'new' ? '새 버전을 받고 있어요. 다 받으면 자동으로 바뀌어요.' : '최신 버전이에요.');
 }
 if (SW){
+  // 창이 열려 있어 미뤘다면 그 창을 닫을 때 바로 다시 엶
+  $('pop').addEventListener('close', () => { if (stale && idle()) reopen($('title').hidden ? tab : ''); });
   // 넘겨받았다는 신호는 옛 저장본을 지우기 전에 옴. 다 지워 자리를 잡은 뒤에 몇 번째 판인지 봄
   SW.addEventListener('controllerchange', () => { const w = SW.controller; if (!w || w.state === 'activated') return newRuled(); w.addEventListener('statechange', () => { if (w.state === 'activated') newRuled(); }); });
   newRuled(); setTimeout(lookNew, 4000);
