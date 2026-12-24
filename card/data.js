@@ -1,7 +1,7 @@
-// 게임 내용표: 등급, 카드, 인물, 특성, 적, 아이템, 목표, 이야기. 규칙은 engine.js, 저장은 meta.js.
+// 게임 내용표: 등급, 카드, 특성, 아이템, 사건, 목표. 인물은 heroes.js, 적은 foes.js, 이야기는 story.js. 규칙은 engine.js, 저장은 meta.js.
 const GRADE = ['일반','고급','희귀','영웅','전설'];
 
-/* 카드 = 단원. g 등급, st 구역(0 법인세, 1 소득세, 2 부가가치세) */
+/* 카드 = 단원. g 등급, st 층(0~2 세무, 3~5 재무, 6~8 원가. foes.js의 STAGES). all 살아 있는 적 모두에게. 과목마다 등급·종류·기력 구성이 비슷함 */
 const CARDS = {
   jose:    {name:'세법의 원칙', st:0, g:0, slip:'def', cost:1, block:6, cut:3},
   gigan:   {name:'기간과 기한', st:0, g:0, slip:'def', cost:1, block:9},
@@ -12,7 +12,7 @@ const CARDS = {
   jaego:   {name:'귀속시기와 재고', st:0, g:1, slip:'def', cost:1, block:7, draw:1},
   sanggak: {name:'감가상각', st:0, g:1, slip:'atk', cost:1, dmg:5, burn:3},
   gibu:    {name:'기부금', st:0, g:1, slip:'def', cost:1, block:5, heal:4},
-  jeopdae: {name:'기업업무\u200b추진비', st:0, g:1, slip:'atk', cost:2, dmg:20},
+  jeopdae: {name:'기업업무\u200b추진비', st:0, g:1, slip:'atk', cost:2, dmg:15, all:1},
   ija:     {name:'지급이자', st:0, g:1, slip:'atk', cost:1, dmg:5, times:2},
   cheobun: {name:'소득처분', st:0, g:2, slip:'skill', cost:1, draw:2, charge:1},
   daeson:  {name:'충당금과 준비금', st:0, g:2, slip:'def', cost:2, block:17, heal:5},
@@ -23,7 +23,7 @@ const CARDS = {
   woncheon:{name:'원천징수와 신고', st:1, g:0, slip:'def', cost:1, block:6, cut:3},
   gita:    {name:'기타소득', st:1, g:1, slip:'skill', cost:1, draw:1, energy:1, block:5},
   gongje:  {name:'소득·​세액공제', st:1, g:2, slip:'def', cost:1, block:7, cut:5},
-  geumyung:{name:'금융소득', st:1, g:3, slip:'atk', cost:2, dmg:16, over:9},
+  geumyung:{name:'금융소득', st:1, g:3, slip:'atk', cost:2, dmg:13, over:7, all:1},
   yangdo:  {name:'양도소득', st:1, g:4, slip:'atk', cost:2, dmg:19, block:12},
   napse:   {name:'납세의무자', st:2, g:0, slip:'atk', cost:1, dmg:9},
   gonggeup:{name:'재화의 공급', st:2, g:0, slip:'atk', cost:1, dmg:6, block:4},
@@ -31,126 +31,94 @@ const CARDS = {
   sigi:    {name:'공급시기', st:2, g:1, slip:'atk', cost:1, dmg:7, draw:1},
   gyesan:  {name:'세금계산서', st:2, g:2, slip:'skill', cost:1, block:7, draw:1, charge:1},
   myeonse: {name:'면세와 영세율', st:2, g:3, slip:'def', cost:1, block:10, heal:4},
-  buga:    {name:'부가가치세 계산', st:2, g:4, slip:'atk', cost:2, dmg:16, block:12, heal:4}
-};
+  buga:    {name:'부가가치세 계산', st:2, g:4, slip:'atk', cost:2, dmg:12, block:12, heal:4, all:1},
 
-/* 인물. good 특기, sp 승급에 필요한 특기 문항 수, wp 등급별 전용 무기, need 합류 조건 [할 일, 목표, 값] */
-const HEROES = {
-  pen: {name:'펜잡이', role:'연속 공격', hit:'slash', good:'말로 푸는 문제', bio:'결산 첫해에 펜촉을 세 번 부러뜨렸다. 그 뒤로 펜을 창처럼 쥔다.',
-    trait:'말로 푸는 문제 위력 증가. 연속으로 맞힐 때마다 공격 1 증가, 최대 5', sp:[10,25,50,85], spText:'펜잡이로 맞힌 말 문제',
-    gauge:4, act:{name:'일필휘지', text:'다음 공격 카드의 위력이 2.5배'},
-    skills:[[{id:'pen3a',name:'속기',text:'연속 정답 보너스 최대치 5에서 9로 증가'},{id:'pen3b',name:'붉은 잉크',text:'공격 카드를 맞히면 상각 2 추가'}],
-      [{id:'pen5a',name:'단숨에',text:'일필휘지를 쓰면 카드 1장 뽑기'},{id:'pen5b',name:'깊은 획',text:'일필휘지 위력 2.5배에서 4배로 증가'}],
-      [{id:'pen7a',name:'명필',text:'연속 3문제 이상 맞히는 동안 지치지 않음'},{id:'pen7b',name:'마침표',text:'적 체력이 40% 이하이면 공격 50% 증가'}]],
-    wp:['사무용 볼펜','만년필','은촉 만년필','흑단 만년필','판결문을 쓴 펜'], legend:'전투마다 첫 공격 카드 위력 2배'},
-  abacus: {name:'셈술사', role:'계산 재발동', hit:'fire', good:'계산 문제', bio:'계산기를 믿지 않는다. 주판알 소리가 멈추면 누군가 숫자를 고쳤다는 뜻이라고 한다.',
-    trait:'계산 문제 위력 증가. 숫자를 직접 입력해 맞히면 절반 위력으로 한 번 더 발동', sp:[6,14,26,42], spText:'셈술사로 맞힌 계산 문제',
-    gauge:7, act:{name:'주판 튕기기', text:'카드 1장 뽑고 기력 1 회복'},
-    skills:[[{id:'aba3a',name:'암산',text:'직접 입력에 성공하면 기력 1 회복, 턴마다 한 번'},{id:'aba3b',name:'검산',text:'재발동 위력 50%에서 80%로 증가'}],
-      [{id:'aba5a',name:'빠른 손',text:'주판 튕기기로 뽑는 카드 1장에서 2장으로 증가'},{id:'aba5b',name:'여유분',text:'주판 튕기기로 회복하는 기력 1에서 2로 증가'}],
-      [{id:'aba7a',name:'복리',text:'재발동할 때마다 이번 전투 동안 셈술사 위력 10% 증가'},{id:'aba7b',name:'반올림',text:'보기를 보고 풀어도 위력 60%가 아닌 85%'}]],
-    wp:['나무 주판','놋쇠 주판','먹감나무 주판','뼈 주판','스스로 튕기는 주판'], legend:'재발동할 때 카드 1장 뽑기'},
-  shield: {name:'방패지기', role:'방어', hit:'seal', good:'방어 카드', bio:'이십 년치 장부를 등에 지고 다닌다. 무거워서가 아니라 잃어버릴까 봐 내려놓지 못한다.',
-    trait:'방어 카드 위력 증가. 전투마다 한 번, 틀려도 불발과 저주를 막고 카드를 되돌려 받음', sp:[10,25,50,85], spText:'방패지기로 맞힌 방어 카드',
-    gauge:7, act:{name:'장부 세우기', text:'방어 8'},
-    skills:[[{id:'shi3a',name:'두꺼운 장부',text:'전투를 시작할 때 방어 8'},{id:'shi3b',name:'가시 제본',text:'적의 공격을 전부 막으면 상각 4'}],
-      [{id:'shi5a',name:'성벽',text:'장부 세우기 방어 8에서 13으로 증가'},{id:'shi5b',name:'구급함',text:'장부 세우기를 쓰면 체력 6 회복'}],
-      [{id:'shi7a',name:'철벽',text:'턴이 바뀌어도 방어 절반 유지'},{id:'shi7b',name:'대신 맞기',text:'불발 막기 전투마다 1번에서 3번으로 증가'}]],
-    wp:['판지 장부','가죽 장부','쇠테 장부','봉인된 장부','아무도 못 연 장부'], legend:'전투를 시작할 때 방어 12'},
-  audit: {name:'감사관', role:'치명타', hit:'pierce', good:'옳지 않은 것 찾기', bio:'서류 냄새만으로 고친 자국을 찾는다. 사람도 그렇게 본다.',
-    trait:'옳지 않은 것 찾기 위력 증가. 거짓인 부분을 찾으면 치명타 1.5배가 아닌 2.2배', sp:[8,20,40,65], spText:'감사관으로 찾아낸 거짓',
-    gauge:4, act:{name:'돋보기', text:'다음 문제에서 틀린 보기 2개 제거. 계산 문제는 첫걸음 공개'},
-    skills:[[{id:'aud3a',name:'붉은 밑줄',text:'치명타를 내면 적의 다음 공격 4 감소'},{id:'aud3b',name:'증거 수집',text:'치명타를 내면 세 사람 기술 충전 1칸, 턴마다 한 번'}],
-      [{id:'aud5a',name:'예리한 눈',text:'돋보기를 쓴 문제를 맞히면 반드시 치명타'},{id:'aud5b',name:'재감사',text:'돋보기를 쓰면 방어 5. 돋보기를 쓴 문제는 틀려도 저주 없음'}],
-      [{id:'aud7a',name:'집요함',text:'치명타를 낼 때마다 이번 전투 동안 치명타 배율 0.15 증가'},{id:'aud7b',name:'무관용',text:'거짓을 못 찾아도 정답이면 위력 40% 증가'}]],
-    wp:['플라스틱 돋보기','놋쇠 돋보기','은테 돋보기','수정 돋보기','거짓을 태우는 렌즈'], legend:'치명타를 내면 기력 1 회복, 턴마다 한 번'},
-  collect: {name:'추심꾼', role:'복수와 흡수', hit:'cross', good:'틀렸던 문제', bio:'받아 내지 못한 빚은 없다. 틀린 문제도 빚이라고 생각한다.',
-    trait:'틀렸던 문제 위력 크게 증가. 다시 맞히면 체력 4 흡수', sp:[6,14,26,42], spText:'추심꾼으로 되갚은 틀렸던 문제',
-    gauge:5, act:{name:'빚 독촉', text:'저주 1장 제거하고 체력 5 회복'},
-    skills:[[{id:'col3a',name:'연체 이자',text:'저주를 풀거나 틀렸던 문제를 맞히면 잔돈 8'},{id:'col3b',name:'갈고리',text:'흡수하는 체력 4에서 7로 증가'}],
-      [{id:'col5a',name:'일괄 징수',text:'빚 독촉으로 저주를 전부 제거하고 방어 15'},{id:'col5b',name:'압류',text:'빚 독촉으로 적의 방어를 없애고 다음 공격 4 감소'}],
-      [{id:'col7a',name:'끝까지 간다',text:'우리 체력이 절반 이하일 때 추심꾼이 맞히면 체력 10 회복'},{id:'col7b',name:'외상 장부',text:'틀리면 다음 정답의 위력 40% 증가'}]],
-    wp:['녹슨 갈고리','쇠 갈고리','미늘 갈고리','검은 갈고리','빚을 기억하는 갈고리'], legend:'저주를 풀면 적에게 피해 15'},
-  foreman: {name:'공장장', role:'축적과 폭발', hit:'seal', good:'긴 전투', bio:'멈춘 공장에서 혼자 열두 해를 버텼다. 압력계 바늘이 오르는 소리를 좋아한다.',
-    trait:'턴마다 위력 8% 증가, 최대 40%. 우리 편이 준 피해의 40%를 압력으로 저장', sp:[8,20,40,65], spText:'공장장으로 3턴 이후 맞힌 문제',
-    gauge:5, act:{name:'압력 방출', text:'모은 압력을 모두 피해로 주고 그 절반만큼 방어'},
-    skills:[[{id:'for3a',name:'예열',text:'전투를 압력 16으로 시작'},{id:'for3b',name:'기름칠',text:'압력으로 저장하는 피해 40%에서 60%로 증가'}],
-      [{id:'for5a',name:'과부하',text:'압력 방출 피해 1.5배'},{id:'for5b',name:'안전밸브',text:'압력 방출로 얻는 방어 2배'}],
-      [{id:'for7a',name:'야간 조',text:'턴마다 오르는 위력 8%에서 18%, 최대 40%에서 90%로 증가'},{id:'for7b',name:'재가동',text:'압력을 방출해도 25%가 남음'}]],
-    wp:['나무 망치','쇠망치','톱니 망치','증기 망치','공장을 깨운 망치'], legend:'압력이 2배로 쌓임'},
-  courier: {name:'배달부', role:'카드 공급', hit:'mail', good:'자료가 딸린 문제', bio:'받는 사람이 사라진 편지를 아직 지고 다닌다. 반송이라는 말을 가장 싫어한다.',
-    trait:'자료가 딸린 문제 위력 증가. 자료 문제를 맞히면 카드 1장 뽑기, 턴마다 한 번', sp:[10,25,50,85], spText:'배달부로 맞힌 자료 문제', need:['자료가 딸린 문제 8개 맞히기',8,m => m.figs()],
-    gauge:7, act:{name:'속달', text:'다음 카드는 기력이 들지 않음'},
-    skills:[[{id:'cou3a',name:'묶음 배송',text:'자료 문제로 뽑는 카드 1장에서 2장으로 증가'},{id:'cou3b',name:'등기 우편',text:'자료 문제를 맞히면 방어 3'}],
-      [{id:'cou5a',name:'특급 배송',text:'속달을 쓰면 카드 1장 뽑기'},{id:'cou5b',name:'수취 확인',text:'속달을 쓰면 체력 7 회복'}],
-      [{id:'cou7a',name:'가득 찬 가방',text:'손에 든 카드 1장마다 배달부 위력 6% 증가'},{id:'cou7b',name:'지름길',text:'한 턴에 세 번째로 맞힐 때 기력 1 회복'}]],
-    wp:['양철 나팔','놋쇠 나팔','은테 나팔','뿔 나팔','어제로 편지를 보내는 나팔'], legend:'전투 첫 턴에 카드 2장 더 뽑기'},
-  rookie: {name:'수습생', role:'성장', hit:'staple', good:'처음 보는 문제', bio:'입사 3주째. 모르면 손부터 든다. 그래서 가장 빨리 는다.',
-    trait:'처음 보거나 사흘 넘게 안 본 문제 위력 증가. 수습생이 맞힐 때마다 판이 끝날 때까지 위력 3% 증가, 최대 45%', sp:[10,25,50,85], spText:'수습생으로 맞힌 처음 보거나 오래된 문제', need:['서로 다른 문항 40개 맞히기',40,m => m.seen()],
-    gauge:5, act:{name:'필기 돌려보기', text:'기력 1 회복. 이번 턴 동안 세 사람 모두 위력 30% 증가'},
-    skills:[[{id:'roo3a',name:'받아 적기',text:'맞힐 때마다 오르는 위력 3%에서 4.5%, 최대 45%에서 65%로 증가'},{id:'roo3b',name:'다시 묻기',text:'수습생이 틀려도 자기 기술 충전 2칸'}],
-      [{id:'roo5a',name:'형광펜',text:'필기 돌려보기 위력 30%에서 120%로 증가'},{id:'roo5b',name:'예습',text:'필기 돌려보기를 쓰면 카드 1장 뽑기'}],
-      [{id:'roo7a',name:'정직원 전환',text:'위력이 30% 이상 오르면 지치지 않음'},{id:'roo7b',name:'질문왕',text:'특기 문제를 맞히면 체력 2 회복'}]],
-    wp:['플라스틱 스테이플러','쇠 스테이플러','제본용 스테이플러','공업용 스테이플러','무엇이든 묶는 스테이플러'], legend:'위력이 15% 오른 채로 판 시작'},
-  stoker: {name:'화부', role:'지속 피해', hit:'furnace', good:'공격 카드', bio:'지하 보일러를 지킨다. 맞는 장부는 불에 넣어도 타지 않는다고 한다.',
-    trait:'공격 카드 위력 증가. 공격 카드를 맞히면 상각 2 추가', sp:[10,25,50,85], spText:'화부로 맞힌 공격 카드', need:['지하 1층 우두머리 처리',1,m => m.st.b0 || 0],
-    gauge:5, act:{name:'불 지피기', text:'상각 3 추가. 쌓인 상각의 1.5배를 바로 피해로 줌'},
-    skills:[[{id:'sto3a',name:'마른 장작',text:'공격 카드로 추가되는 상각 2에서 4로 증가'},{id:'sto3b',name:'매캐한 연기',text:'상각이 쌓인 적의 공격 3 감소'}],
-      [{id:'sto5a',name:'풀무질',text:'불 지피기로 추가되는 상각 3에서 8로 증가'},{id:'sto5b',name:'온기',text:'불 지피기를 쓰면 체력 6 회복'}],
-      [{id:'sto7a',name:'꺼지지 않는 불',text:'턴이 지나면 상각이 줄어드는 대신 1 증가'},{id:'sto7b',name:'옮겨붙기',text:'적이 쓰러지면 남은 상각의 절반을 다음 적에게 옮김, 최대 8'}]],
-    wp:['녹슨 석탄삽','쇠 석탄삽','넓은 석탄삽','달군 석탄삽','불을 기억하는 삽'], legend:'상각 피해 40% 증가'},
-  scale: {name:'저울지기', role:'약화와 반격', hit:'weigh', good:'고르기 문제', bio:'거짓말은 반드시 무게가 남는다고 한다. 자기 말은 하루에 한 번만 저울에 올린다.',
-    trait:'고르기 문제 위력 증가. 저울지기가 맞힐 때마다 적의 다음 공격 8% 감소, 최대 40%', sp:[6,14,26,42], spText:'저울지기로 맞힌 고르기 문제', need:['지하 2층 우두머리 처리',1,m => m.st.b1 || 0],
-    gauge:5, act:{name:'저울질', text:'지금 쌓인 방어만큼 적에게 피해'},
-    skills:[[{id:'sca3a',name:'무거운 추',text:'적의 공격 감소 8%에서 12%, 최대 40%에서 60%로 증가'},{id:'sca3b',name:'영점 조절',text:'전투마다 적의 첫 공격 30% 감소'}],
-      [{id:'sca5a',name:'기울이기',text:'저울질 피해 1.5배'},{id:'sca5b',name:'덜어 내기',text:'저울질을 쓰면 먼저 방어 8'}],
-      [{id:'sca7a',name:'맞교환',text:'적의 공격을 막은 양의 30%를 피해로 돌려줌'},{id:'sca7b',name:'공평한 셈',text:'남은 체력 비율이 적보다 낮으면 위력 30% 증가'}]],
-    wp:['양철 저울','놋쇠 저울','은 저울','흑단 저울','거짓이 무거워지는 저울'], legend:'저울질을 써도 충전 2칸이 남음'}
+  f_con: {name:'개념체계', st:3, g:0, slip:'def', cost:1, block:6, cut:3},
+  f_pre: {name:'재무제표 표시', st:3, g:0, slip:'skill', cost:1, draw:1, energy:1, block:4},
+  f_inv: {name:'재고자산', st:3, g:0, slip:'atk', cost:1, dmg:9},
+  f_ppe: {name:'유형자산 취득', st:3, g:0, slip:'atk', cost:1, dmg:6, block:4},
+  f_ivp: {name:'투자부동산', st:3, g:0, slip:'def', cost:1, block:9},
+  f_dep: {name:'감가상각과 처분', st:3, g:1, slip:'atk', cost:1, dmg:5, burn:3},
+  f_int: {name:'무형자산', st:3, g:1, slip:'atk', cost:2, dmg:15, all:1},
+  f_note:{name:'공시와 중간보고', st:3, g:2, slip:'def', cost:1, block:7, cut:5},
+  f_rvl: {name:'재평가와 손상', st:3, g:3, slip:'atk', cost:2, dmg:19, pierce:1, cut:4},
+  f_inl: {name:'재고 평가와 감모', st:3, g:4, slip:'atk', cost:2, dmg:24, finish:12},
+  f_fin: {name:'금융자산', st:4, g:0, slip:'atk', cost:1, dmg:9},
+  f_bnd: {name:'사채', st:4, g:0, slip:'atk', cost:1, dmg:7, block:3},
+  f_prv: {name:'충당부채', st:4, g:0, slip:'def', cost:1, block:9},
+  f_ecl: {name:'금융자산 손상', st:4, g:1, slip:'atk', cost:1, dmg:8, grudge:6},
+  f_rev: {name:'수익인식', st:4, g:1, slip:'atk', cost:1, dmg:5, times:2},
+  f_eqt: {name:'자본과 잉여금', st:4, g:1, slip:'def', cost:1, block:5, heal:4},
+  f_spc: {name:'특수한 수익', st:4, g:2, slip:'skill', cost:1, block:7, draw:1, charge:1},
+  f_cvt: {name:'복합\u200b금융상품', st:4, g:3, slip:'atk', cost:2, dmg:13, over:7, all:1},
+  f_cst: {name:'건설계약', st:4, g:4, slip:'atk', cost:2, dmg:19, block:12},
+  f_emp: {name:'종업원급여', st:5, g:0, slip:'atk', cost:1, dmg:6, block:4},
+  f_eps: {name:'주당이익', st:5, g:0, slip:'atk', cost:1, dmg:9},
+  f_lse: {name:'리스', st:5, g:0, slip:'def', cost:1, block:6, cut:3},
+  f_sbp: {name:'주식기준\u200b보상', st:5, g:1, slip:'skill', cost:1, draw:1, energy:1, block:5},
+  f_chg: {name:'회계변경과 오류', st:5, g:1, slip:'def', cost:1, block:7, draw:1},
+  f_fxr: {name:'환율변동', st:5, g:1, slip:'atk', cost:1, dmg:7, draw:1},
+  f_dtx: {name:'이연법인세', st:5, g:2, slip:'skill', cost:1, draw:2, charge:1},
+  f_eqm: {name:'지분법', st:5, g:2, slip:'def', cost:2, block:17, heal:5},
+  f_drv: {name:'파생상품', st:5, g:3, slip:'def', cost:1, block:10, heal:4},
+  f_cfs: {name:'현금흐름표', st:5, g:4, slip:'atk', cost:2, dmg:12, block:12, heal:4, all:1},
+
+  c_con: {name:'원가의 분류', st:6, g:0, slip:'def', cost:1, block:6, cut:3},
+  c_flw: {name:'원가의 흐름', st:6, g:2, slip:'atk', cost:2, dmg:16, all:1},
+  c_job: {name:'개별원가', st:6, g:0, slip:'atk', cost:1, dmg:9},
+  c_prc: {name:'종합원가', st:6, g:0, slip:'atk', cost:1, dmg:6, block:4},
+  c_eqv: {name:'완성품\u200b환산량', st:6, g:1, slip:'def', cost:1, block:7, draw:1},
+  c_alc: {name:'부문원가 배분', st:6, g:0, slip:'skill', cost:1, draw:1, energy:1, block:4},
+  c_jnt: {name:'결합원가', st:6, g:3, slip:'atk', cost:2, dmg:12, times:2},
+  c_abc: {name:'활동기준\u200b원가', st:6, g:4, slip:'atk', cost:2, dmg:24, finish:12},
+  c_std: {name:'표준원가', st:7, g:0, slip:'def', cost:1, block:9},
+  c_dmv: {name:'재료비와 노무비 차이', st:7, g:0, slip:'atk', cost:1, dmg:9},
+  c_var: {name:'변동원가', st:7, g:2, slip:'def', cost:2, block:17, heal:5},
+  c_ohv: {name:'제조간접비 차이', st:7, g:1, slip:'atk', cost:1, dmg:5, burn:3},
+  c_est: {name:'원가추정', st:7, g:1, slip:'skill', cost:1, draw:1, energy:1, block:5},
+  c_abs: {name:'전부원가', st:7, g:0, slip:'atk', cost:1, dmg:7, block:3},
+  c_cvp: {name:'손익분기점', st:7, g:3, slip:'atk', cost:2, dmg:13, over:7, all:1},
+  c_mos: {name:'안전한계', st:7, g:4, slip:'atk', cost:2, dmg:19, block:12},
+  c_bud: {name:'예산', st:8, g:2, slip:'skill', cost:1, draw:2, charge:1},
+  c_rsp: {name:'책임회계', st:8, g:0, slip:'atk', cost:1, dmg:6, block:4},
+  c_sls: {name:'판매부문 성과', st:8, g:0, slip:'atk', cost:1, dmg:9},
+  c_roi: {name:'투자수익률', st:8, g:1, slip:'atk', cost:1, dmg:5, times:2},
+  c_cap: {name:'자본예산', st:8, g:1, slip:'def', cost:1, block:5, heal:4},
+  c_dec: {name:'단기 의사결정', st:8, g:0, slip:'def', cost:1, block:6, cut:3},
+  c_trp: {name:'대체가격', st:8, g:2, slip:'def', cost:1, block:7, cut:5},
+  c_npv: {name:'순현재가치', st:8, g:3, slip:'atk', cost:2, dmg:19, pierce:1, cut:4},
+  c_new: {name:'전략적 원가관리', st:8, g:4, slip:'atk', cost:2, dmg:12, block:12, heal:4, all:1}
 };
-const SKILL_LV = [3,5,7], MAXLV = 10;
-const HGRADE_LV = [3,5,7,10];
-const HGRADE_TEXT = ['','위력 6% 증가','위력 6% 증가, 기술 충전 1칸 단축','위력 6% 증가, 특기 위력 10% 추가','위력 6% 증가, 기술 충전 1칸 단축, 충전된 채로 전투 시작'];
 
 /* 선택 특성. 인물마다 2칸(2레벨, 6레벨). k 갈래, need 얻는 법 [할 일, 목표, 값]. need가 없으면 처음부터 열림 */
 const TRAIT_LV = [2,6], TRAIT_KIND = {atk:'공격', def:'방어', run:'운영'};
 const TRAITS = {
   opener:  {name:'선수 치기', k:'atk', text:'턴마다 첫 카드를 맡으면 위력 60% 증가'},
-  streak:  {name:'승부욕', k:'atk', text:'연속 2문제 이상 맞히는 동안 위력 50% 증가', need:['한 판에서 5문제 연속 정답',5,m => m.st.best]},
+  streak:  {name:'승부욕', k:'atk', text:'2문제 이상 연속으로 맞히는 동안 위력 50% 증가', need:['한 판에서 5문제 연속 정답',5,m => m.st.best]},
   closer:  {name:'뒷심', k:'atk', text:'적 체력이 절반 이하이면 위력 45% 증가', need:['전투 10번 승리',10,m => m.st.win]},
   heavy:   {name:'뚝심', k:'atk', text:'기력 2 카드 위력 60% 증가', need:['기력 2 카드 15번 발동',15,m => m.st.heavy]},
   handy:   {name:'손계산', k:'atk', text:'숫자를 직접 입력해 맞히면 위력 45% 증가', need:['숫자 직접 입력 10번 성공',10,m => m.st.typed]},
   sharp:   {name:'눈썰미', k:'atk', text:'치명타 배율 0.7 증가', need:['거짓인 부분 10번 찾기',10,m => m.st.crit]},
   grit:    {name:'오기', k:'atk', text:'우리 체력이 절반 이하이면 위력 50% 증가', need:['지하로 3번 내려가기',3,m => m.st.runs]},
   payback: {name:'설욕', k:'atk', text:'틀렸던 문제 위력 60% 증가', need:['틀렸던 문제 8개 다시 맞히기',8,m => m.st.redo]},
+  brawl:   {name:'난전 체질', k:'atk', text:'위력 15% 증가. 적이 둘 이상이면 40% 증가', need:['여러 적과 싸워 5번 승리',5,m => m.st.multi]},
+  mopup:   {name:'마무리', k:'atk', text:'적이 쓰러질 때마다 위력 5% 증가, 최대 50%. 판이 끝날 때까지 유지', need:['적 30마리 처리',30,m => m.kills()]},
   tidy:    {name:'정리벽', k:'def', text:'전투를 시작할 때 방어 5'},
   tough:   {name:'강골', k:'def', text:'최대 체력 4 증가', need:['전투 5번 승리',5,m => m.st.win]},
-  steady:  {name:'침착함', k:'def', text:'공격 카드를 맞히면 방어 2', need:['적의 공격 10번 전부 막기',10,m => m.st.wall]},
+  steady:  {name:'침착함', k:'def', text:'공격 카드를 맞히면 방어 2', need:['적의 공격 10번 완전히 막기',10,m => m.st.wall]},
   guardian:{name:'든든함', k:'def', text:'방어 카드 위력 50% 증가', need:['방어 카드 30번 발동',30,m => m.st.defs]},
-  nurse:   {name:'회복력', k:'def', text:'전투에서 이기면 체력 14 추가 회복', need:['정예 3번 처리',3,m => (m.foes.clerk || 0) + (m.foes.sealbox || 0)]},
+  nurse:   {name:'회복력', k:'def', text:'전투에서 이기면 체력 14 추가 회복', need:['정예 3번 처리',3,m => m.kills(f => f.elite)]},
   careful: {name:'신중함', k:'def', text:'틀리면 방어 2', need:['저주 10장 풀기',10,m => m.st.lift]},
   calm:    {name:'무던함', k:'def', text:'적의 공격 피해 1 감소', need:['문제 150개 맞히기',150,m => m.st.right]},
   last:    {name:'버티기', k:'def', text:'우리 체력이 절반 이하이면 적의 공격 피해 3 감소', need:['지하 3층 우두머리 처리',1,m => m.st.b2 || 0]},
   thrift:  {name:'알뜰함', k:'run', text:'얻는 잔돈 30% 증가'},
-  early:   {name:'아침형', k:'run', text:'전투 첫 턴에 기력 1 추가', need:['서로 다른 날 3일 출근',3,m => m.days]},
+  early:   {name:'아침형', k:'run', text:'전투 첫 턴에 기력 1 추가', need:['누적 3일 출근',3,m => m.days]},
   ready:   {name:'준비성', k:'run', text:'기술 충전 3칸을 채우고 전투 시작', need:['기술 20번 쓰기',20,m => m.st.skill]},
-  stamina: {name:'끈기', k:'run', text:'지쳐도 위력이 줄지 않음', need:['한 인물 4레벨',4,m => m.topLv()]},
+  stamina: {name:'끈기', k:'run', text:'위력 5% 증가. 지쳐도 위력이 줄지 않음', need:['동료 한 명 4레벨',4,m => m.topLv()]},
   refund:  {name:'재활용', k:'run', text:'틀리면 기력 1을 돌려받음, 전투마다 한 번', need:['서로 다른 문항 80개 맞히기',80,m => m.seen()]},
   helper:  {name:'챙겨 주기', k:'run', text:'맞히면 다른 두 사람의 기술 충전 1칸 추가, 턴마다 한 번', need:['판 목표 6개 달성',6,m => m.st.goal]},
   curious: {name:'호기심', k:'run', text:'처음 맞히는 문항마다 잔돈 5', need:['카드 별 5개',5,m => m.starSum()]},
   memo:    {name:'메모광', k:'run', text:'얻는 경험치 20% 증가', need:['쪽지 3장 모으기',3,m => m.notes.length]}
-};
-/* 조합 특성. 두 사람이 함께 가면 켜짐. 인물마다 짝이 둘 */
-const COMBOS = {
-  redpen:  {name:'빨간 펜', of:['pen','audit'], text:'치명타를 내면 다음 공격 카드 피해 4 증가'},
-  strict:  {name:'엄정한 심사', of:['audit','scale'], text:'치명타를 내면 적의 다음 공격 10% 감소'},
-  balance: {name:'무게 중심', of:['scale','shield'], text:'방어 카드를 맞히면 방어 2와 저울지기 충전 1칸 추가'},
-  insured: {name:'보험 배송', of:['shield','courier'], text:'속달을 쓰면 방어 5'},
-  table:   {name:'표 계산', of:['courier','abacus'], text:'자료가 딸린 계산 문제 위력 35% 증가'},
-  costing: {name:'원가 계산', of:['abacus','foreman'], text:'숫자를 직접 입력해 맞히면 압력 6 추가'},
-  boiler:  {name:'보일러실', of:['foreman','stoker'], text:'상각 피해의 30%를 압력으로 저장'},
-  ash:     {name:'소각 처리', of:['stoker','collect'], text:'저주를 풀거나 틀렸던 문제를 맞히면 상각 2 추가, 턴마다 한 번'},
-  notebook:{name:'오답 노트', of:['collect','rookie'], text:'틀렸던 문제를 맞히면 세 사람 충전 1칸 추가, 턴마다 한 번'},
-  mentor:  {name:'사수와 부사수', of:['rookie','pen'], text:'수습생도 연속 정답 보너스를 받음, 최대 5'}
 };
 
 /* 장비. 무기는 인물 전용, 장신구는 공용 */
@@ -183,9 +151,9 @@ const RELICS = {
   stamp:  {name:'결재 도장', g:0, text:'치명타를 내면 체력 2 회복'},
   clip:   {name:'녹슨 클립', g:0, text:'전투마다 첫 공격 피해 8 증가'},
   mug:    {name:'이 빠진 머그잔', g:0, text:'전투에서 이기면 체력 5 추가 회복'},
-  carry:  {name:'이월결손금', g:1, text:'전투마다 첫 오답은 저주가 생기지 않음'},
+  carry:  {name:'이월결손금', g:1, text:'전투마다 첫 오답에는 저주가 생기지 않음'},
   calc:   {name:'손때 묻은 계산기', g:1, text:'숫자를 직접 입력해 맞히면 방어 6'},
-  fan:    {name:'고장 난 선풍기', g:1, text:'적의 첫 공격 8 감소'},
+  fan:    {name:'고장 난 선풍기', g:1, text:'적의 첫 공격 피해 8 감소'},
   safe:   {name:'작은 금고', g:1, text:'얻는 잔돈 30% 증가'},
   lamp:   {name:'꺼지지 않는 스탠드', g:2, text:'전투 첫 턴에 카드 2장 더 뽑기'},
   key:    {name:'문서고 열쇠', g:2, text:'카드 보상 선택지 1장 추가'},
@@ -193,42 +161,18 @@ const RELICS = {
   shredder:{name:'문서 세단기', g:3, text:'저주를 풀면 적에게 피해 14'},
   clock:  {name:'멈춘 시계', g:3, text:'전투마다 적의 첫 차례를 건너뜀'},
   seal:   {name:'대표 직인', g:4, text:'치명타 배율 0.5 증가'},
-  ledger: {name:'백지 장부', g:4, text:'턴마다 첫 카드의 기력이 1 적게 듦'}
+  ledger: {name:'백지 장부', g:4, text:'턴마다 첫 카드에 드는 기력 1 감소'}
 };
-
-/* 적. moves는 차례대로 되풀이. 숫자는 구역·칸·난이도에 따라 커짐 */
-const FOES = {
-  letter: {name:'독촉장', art:'letter', hp:30, moves:[{atk:9},{atk:7,guard:5},{atk:12}], lore:'기한을 넘긴 봉투는 스스로 입을 벌린다. 안에 적힌 날짜는 매일 하루씩 당겨진다.'},
-  crate:  {name:'밀린 신고서', art:'crate', hp:36, moves:[{atk:8,guard:4},{tire:1},{atk:13}], lore:'아무도 열지 않은 상자에 석 달치 신고서가 들어갔다. 나온 것은 하나도 없다.'},
-  mite:   {name:'이자 벌레', art:'mite', hp:26, moves:[{atk:5,times:2},{grow:2,atk:4},{atk:6,times:2}], lore:'하루에 0.022%씩 자란다. 잠든 사이에도 갉아먹는 소리가 난다.'},
-  wraith: {name:'되살아난 오답', art:'wraith', hp:28, moves:[{atk:8},{curse:1,atk:4},{atk:11}], ghost:1, lore:'틀린 채로 넘어간 문제는 사라지지 않는다. 이름표에 내 글씨가 적혀 있다.'},
-  clerk:  {name:'그림자 서기', art:'clerk', hp:48, elite:1, moves:[{atk:12},{grow:3,guard:8},{atk:8,times:2},{atk:17}], lore:'밤마다 남의 서명을 연습한다. 잉크가 마르기 전에는 사람과 구별되지 않는다.'},
-  sealbox:{name:'봉인된 상자', art:'box', hp:54, elite:1, moves:[{atk:13},{guard:12,jam:1},{atk:10,tire:1},{atk:18}], lore:'압수 목록에는 있지만 압수한 사람이 없다.'},
-  box:    {name:'압수 상자', art:'box', hp:78, boss:1, moves:[{atk:13},{tire:1,guard:9},{atk:18},{atk:7,times:2}], rage:'상자 뚜껑이 찢어졌다', lore:'지하 1층의 주인. 삼킨 장부를 등에 지고 다닌다.'},
-  notice: {name:'붉은 고지서', art:'notice', hp:92, boss:1, moves:[{atk:12},{curse:1,atk:7},{grow:3,guard:6},{atk:20}], rage:'붉은 봉랍이 녹아내린다', lore:'지하 2층의 주인. 받은 사람의 이름을 하나씩 지운다.'},
-  ball:   {name:'가산세 덩어리', art:'ball', hp:112, boss:1, moves:[{atk:15},{grow:4},{atk:9,times:2},{atk:20},{curse:1,guard:10}], rage:'사슬이 끊어졌다', lore:'지하 3층의 주인. 미룬 날만큼 무거워진다.'}
-};
-const STAGES = [
-  {id:0, name:'지하 1층 법인세 서고', short:'법인세', foes:['letter','crate','mite'], elite:['clerk'], boss:'box', scale:1},
-  {id:1, name:'지하 2층 소득세 서고', short:'소득세', foes:['mite','letter','crate'], elite:['clerk','sealbox'], boss:'notice', scale:1.36},
-  {id:2, name:'지하 3층 부가가치세 서고', short:'부가가치세', foes:['crate','mite','letter'], elite:['sealbox','clerk'], boss:'ball', scale:1.66}
-];
-const DIFF = [
-  {name:'일상', text:'처음 내려가는 밤', hp:1, atk:1, ink:1, luck:0},
-  {name:'결산', text:'적 체력 70%, 공격 45% 증가. 잉크 1.5배, 높은 등급 확률 증가', hp:1.7, atk:1.45, ink:1.5, luck:1},
-  {name:'세무조사', text:'적 체력 125%, 공격 80% 증가. 잉크 2배, 높은 등급 확률 크게 증가', hp:2.25, atk:1.8, ink:2, luck:2}
-];
-const NODE = {battle:'전투', elite:'정예', boss:'우두머리', shop:'지하 매점', rest:'난로', event:'사건', chest:'서류함', ghost:'되살아난 오답'};
 
 /* 사건. do는 engine.js의 eventDo가 처리. need는 고를 수 있는 조건 */
 const EVENTS = {
   safe:   {name:'잠긴 금고', text:'먼지 쌓인 금고에 문제가 새겨져 있다. 맞히면 열리고, 틀리면 바늘이 튀어나온다.', opts:[{t:'문제를 풀어 본다', d:'맞히면 장비, 틀리면 체력 8 감소', quiz:1, ok:'gear', no:'hurt8'},{t:'그냥 지나간다', d:'아무 일도 없음', do:'none'}]},
   voice:  {name:'서가 사이의 목소리', text:'누군가 조문을 거꾸로 읽고 있다. 바로잡아 달라는 것 같다.', opts:[{t:'바로잡아 준다', d:'맞히면 유물, 틀리면 저주 카드 1장', quiz:1, ok:'relic', no:'curse'},{t:'귀를 막는다', d:'체력 4 회복', do:'heal4'}]},
   desk:   {name:'주인 없는 책상', text:'식은 커피와 켜진 스탠드. 의자는 아직 따뜻하다.', opts:[{t:'서랍을 연다', d:'쪽지 1장', do:'note'},{t:'커피를 마신다', d:'체력 12 회복', do:'heal12'},{t:'잔돈을 챙긴다', d:'잔돈 35', do:'coin35'}]},
-  copier: {name:'혼자 도는 복사기', text:'종이가 없는데 계속 무언가를 뱉어 낸다.', opts:[{t:'카드를 복사한다', d:'무작위 카드 1장 복제, 체력 5 감소', do:'copy'},{t:'카드를 파쇄한다', d:'고른 카드 1장 제거', do:'remove'},{t:'전원을 뽑는다', d:'소모품 1개', do:'supply'}]},
+  copier: {name:'혼자 도는 복사기', text:'종이가 없는데 계속 무언가를 뱉어 낸다.', opts:[{t:'카드를 복사한다', d:'무작위 카드 1장 복제, 체력 5 감소', do:'copy'},{t:'카드를 파쇄한다', d:'고른 카드 1장 제거', do:'remove'},{t:'전원 코드를 뽑는다', d:'소모품 1개', do:'supply'}]},
   stairs: {name:'무너진 계단', text:'건너편에 상자가 보인다. 발밑이 비어 있다.', opts:[{t:'뛰어넘는다', d:'체력 7 감소, 장비 1개', do:'jump'},{t:'돌아간다', d:'카드 1장 강화', do:'up'}]},
-  trader: {name:'거래하는 그림자', text:'그림자가 손을 내민다. 체온을 조금 달라고 한다.', opts:[{t:'건네준다', d:'최대 체력 5 감소, 유물 1개', do:'deal'},{t:'잔돈으로 흥정한다', d:'잔돈 40, 유물 1개', do:'buyrelic', need:s => s.coin >= 40},{t:'거절한다', d:'아무 일도 없음', do:'none'}]},
-  window: {name:'닫힌 민원 창구', text:'번호표가 저절로 넘어간다. 내 번호가 불렸다.', opts:[{t:'질문에 답한다', d:'맞히면 잔돈 60, 틀리면 잔돈 절반', quiz:1, ok:'coin60', no:'halfcoin'},{t:'번호표를 버린다', d:'아무 일도 없음', do:'none'}]},
+  trader: {name:'거래하는 그림자', text:'그림자가 손을 내민다. 체온을 조금 달라고 한다.', opts:[{t:'건네준다', d:'최대 체력 5 감소, 유물 1개', do:'deal'},{t:'잔돈으로 흥정한다', d:'잔돈 40 감소, 유물 1개', do:'buyrelic', need:s => s.coin >= 40},{t:'거절한다', d:'아무 일도 없음', do:'none'}]},
+  window: {name:'닫힌 민원 창구', text:'번호판이 저절로 넘어간다. 내 번호가 불렸다.', opts:[{t:'질문에 답한다', d:'맞히면 잔돈 60, 틀리면 잔돈 절반', quiz:1, ok:'coin60', no:'halfcoin'},{t:'번호표를 버린다', d:'아무 일도 없음', do:'none'}]},
   mirror: {name:'결재란의 거울', text:'결재란에 내 얼굴이 비친다. 서명은 이미 되어 있다.', opts:[{t:'서명을 들여다본다', d:'쪽지 1장, 저주 카드 1장', do:'mirror'},{t:'거울을 덮는다', d:'체력 6 회복', do:'heal6'}]}
 };
 
@@ -243,14 +187,14 @@ const OFFICE = {
   bed:    {name:'간이침대', cost:[70,180,380], text:l => `전투에서 이기면 체력 ${l * 2} 추가 회복`}
 };
 
-/* 업적: [이름, 설명, 목표, 값, 잉크] */
+/* 업적: [이름, 설명, 목표, 값, 잉크, 과목]. 과목을 적으면 그 과목 문항이 있을 때만 보임 */
 const ACHV = {
   first: ['첫 승인','문제 1개 맞히기',1,m => m.st.right,10],
   r100:  ['손에 익은 도장','문제 100개 맞히기',100,m => m.st.right,40],
   r500:  ['마감의 달인','문제 500개 맞히기',500,m => m.st.right,150],
-  q60:   ['서고의 절반의 절반','서로 다른 문항 60개 맞히기',60,m => m.seen(),40],
-  q120:  ['서고의 절반','서로 다른 문항 120개 맞히기',120,m => m.seen(),80],
-  q220:  ['세무 완독','서로 다른 문항 220개 맞히기',220,m => m.seen(),250],
+  q60:   ['서고의 반의반','서로 다른 세무 문항 60개 맞히기',60,m => m.seen(0),40],
+  q120:  ['서고의 절반','서로 다른 세무 문항 120개 맞히기',120,m => m.seen(0),80],
+  q220:  ['세무 완독','서로 다른 세무 문항 220개 맞히기',220,m => m.seen(0),250],
   crit30:['거짓 사냥꾼','치명타 30번',30,m => m.st.crit,50],
   crit150:['거짓의 천적','치명타 150번',150,m => m.st.crit,150],
   typed20:['맨손 계산','숫자 직접 입력 20번 성공',20,m => m.st.typed,50],
@@ -268,12 +212,25 @@ const ACHV = {
   star40:['몸에 밴 조문','카드 별 40개',40,m => m.starSum(),200],
   epic:  ['보랏빛 수집품','영웅 등급 이상 장비 1개',1,m => m.st.epic || 0,60],
   legend:['전설을 쥔 손','전설 등급 장비 1개',1,m => m.st.legend || 0,150],
-  hero5: ['믿을 만한 동료','한 인물 5레벨',5,m => m.topLv(),50],
-  hero10:['문서고의 전설','한 인물 10레벨',10,m => m.topLv(),200],
+  hero5: ['믿을 만한 동료','동료 한 명 5레벨',5,m => m.topLv(),50],
+  hero10:['문서고의 전설','동료 한 명 10레벨',10,m => m.topLv(),200],
   note12:['사라진 팀장의 행방','쪽지 12장 모으기',12,m => m.notes.length,150],
-  day7:  ['일주일의 발자국','서로 다른 날 7일 출근',7,m => m.days,80]
+  day7:  ['일주일의 발자국','누적 7일 출근',7,m => m.days,80],
+  multi20:['한꺼번에 덤벼도','여러 적과 싸워 20번 승리',20,m => m.st.multi,60],
+  kill100:['지하 대청소','적 100마리 처리',100,m => m.kills(),80],
+  fa120: ['장부의 절반','서로 다른 재무 문항 120개 맞히기',120,m => m.seen(1),80,1],
+  fa220: ['재무 완독','서로 다른 재무 문항 220개 맞히기',220,m => m.seen(1),250,1],
+  s4:    ['지하 4층 정리','부푼 자산 처리',1,m => m.st.b3 || 0,60,1],
+  s5:    ['지하 5층 정리','차변과 대변 처리',1,m => m.st.b4 || 0,80,1],
+  s6:    ['장부의 층 정리','지배기업 처리',1,m => m.st.b5 || 0,120,1],
+  cm120: ['공장의 절반','서로 다른 원가 문항 120개 맞히기',120,m => m.seen(2),80,2],
+  cm220: ['원가 완독','서로 다른 원가 문항 220개 맞히기',220,m => m.seen(2),250,2],
+  s7:    ['지하 7층 정리','멈추지 않는 컨베이어 처리',1,m => m.st.b6 || 0,60,2],
+  s8:    ['지하 8층 정리','기울어진 손익분기점 처리',1,m => m.st.b7 || 0,80,2],
+  s9:    ['마감을 넘긴 사람','마감 처리',1,m => m.st.b8 || 0,150,2],
+  note36:['끝까지 읽은 사람','쪽지 36장 모으기',36,m => m.notes.length,250,2]
 };
-/* 단계 목표. 앞에서부터 하나씩. [이름, 할 일, 목표, 값, 보상]. 보상은 잉크나 장비 등급 */
+/* 단계 목표. 과목마다 앞에서부터 하나씩. [이름, 할 일, 목표, 값, 보상]. 보상은 잉크나 장비 등급. 순서를 바꾸면 저장된 진도가 어긋남 */
 const PASS = .7;                                                     // 재경관리사 과목별 합격선 70점
 const GOALS = [
   ['첫 도장','문제 10개 맞히기',10,m => m.st.right,{ink:20}],
@@ -282,16 +239,35 @@ const GOALS = [
   ['지하 1층 마감','압수 상자 처리',1,m => m.st.b0 || 0,{gear:1}],
   ['새 얼굴','새로 합류한 동료와 전투 3번 승리',3,m => m.st.newbie,{ink:40}],
   ['되새김','카드 별 6개 모으기',6,m => m.starSum(),{ink:50}],
-  ['합격선의 절반','맞힌 문항 84개',84,m => m.ok(),{gear:2}],
+  ['합격선의 절반','84문항 맞히기',84,m => m.ok(0),{gear:2}],
   ['지하 2층 마감','붉은 고지서 처리',1,m => m.st.b1 || 0,{gear:2}],
   ['손발이 맞는 팀','조합 특성을 켜고 우두머리 처리',1,m => m.st.combo,{ink:80}],
   ['한 판 한 판','판 목표 12개 달성',12,m => m.st.goal,{ink:80}],
   ['한 단계 위로','동료 한 명을 희귀 등급으로 승급',2,m => m.topG(),{ink:100}],
   ['지하 3층 마감','가산세 덩어리 처리',1,m => m.st.b2 || 0,{gear:3}],
   ['결산의 밤','결산 난이도 완주',1,m => m.st.hard || 0,{ink:150}],
-  ['세무 합격선','맞힌 문항 168개, 전체의 70%',168,m => m.ok(),{gear:3}],
+  ['세무 합격선','168문항 맞히기(전체의 70%)',168,m => m.ok(0),{gear:3}],
   ['무혐의','세무조사 난이도 완주',1,m => m.st.hell || 0,{gear:3}],
-  ['세무 만점','맞힌 문항 240개, 전체',240,m => m.ok(),{gear:4}]
+  ['세무 만점','240문항 모두 맞히기',240,m => m.ok(0),{gear:4}]
+];
+const GOALS_FA = [
+  ['낯선 장부','재무 문항 10개 맞히기',10,m => m.seen(1),{ink:30}],
+  ['지하 4층 마감','부푼 자산 처리',1,m => m.st.b3 || 0,{gear:1}],
+  ['재무 합격선의 절반','재무 84문항 맞히기',84,m => m.ok(1),{gear:2}],
+  ['지하 5층 마감','차변과 대변 처리',1,m => m.st.b4 || 0,{gear:2}],
+  ['지하 6층 마감','지배기업 처리',1,m => m.st.b5 || 0,{gear:3}],
+  ['장부의 결산','재무 층에서 결산 난이도 완주',1,m => m.hard(1),{ink:150}],
+  ['재무 합격선','재무 168문항 맞히기(전체의 70%)',168,m => m.ok(1),{gear:3}],
+  ['재무 만점','재무 240문항 모두 맞히기',240,m => m.ok(1),{gear:4}]
+], GOALS_CM = [
+  ['기름 묻은 손','원가 문항 10개 맞히기',10,m => m.seen(2),{ink:30}],
+  ['지하 7층 마감','멈추지 않는 컨베이어 처리',1,m => m.st.b6 || 0,{gear:1}],
+  ['원가 합격선의 절반','원가 84문항 맞히기',84,m => m.ok(2),{gear:2}],
+  ['지하 8층 마감','기울어진 손익분기점 처리',1,m => m.st.b7 || 0,{gear:2}],
+  ['지하 9층 마감','마감 처리',1,m => m.st.b8 || 0,{gear:3}],
+  ['공장의 결산','원가 층에서 결산 난이도 완주',1,m => m.hard(2),{ink:150}],
+  ['원가 합격선','원가 168문항 맞히기(전체의 70%)',168,m => m.ok(2),{gear:3}],
+  ['원가 만점','원가 240문항 모두 맞히기',240,m => m.ok(2),{gear:4}]
 ];
 /* 판 목표. 판마다 3개. s 짧은 이름, v 지금 값, when 뽑을 조건(남은 오답 wrong, 아직 못 맞힌 문항 left) */
 const RUNGOALS = {
@@ -300,49 +276,17 @@ const RUNGOALS = {
   streak:{s:'연속 정답', text:'6문제 연속 정답', n:6, v:S => S.stats.best},
   spec:  {s:'특기', text:'특기에 맞는 문제 16개 맞히기', n:16, v:S => S.stats.spec || 0},
   skill: {s:'기술', text:'기술 12번 쓰기', n:12, v:S => S.stats.skill || 0},
-  wall:  {s:'전부 막기', text:'적의 공격 2번 전부 막기', n:2, v:S => S.stats.wall || 0},
+  wall:  {s:'전부 막기', text:'적의 공격 2번 완전히 막기', n:2, v:S => S.stats.wall || 0},
   heavy: {s:'기력 2 카드', text:'기력 2 카드 3번 발동', n:3, v:S => S.stats.heavy || 0},
-  fast:  {s:'빠른 승리', text:'전투 2번을 4턴 안에 승리', n:2, v:S => S.stats.fast || 0},
+  fast:  {s:'빠른 승리', text:'4턴 안에 전투 승리 2번', n:2, v:S => S.stats.fast || 0},
   elite: {s:'정예', text:'정예 1번 처리', n:1, v:S => S.stats.elite || 0},
   trio:  {s:'고른 활약', text:'세 사람 모두 7문제 이상 맞히기', n:7, v:S => Math.min(...S.party.map(h => S.stats.by?.[h] || 0))},
   top:   {s:'큰 한 방', text:'한 번에 피해 40 이상', n:40, v:S => S.stats.top || 0},
   sound: {s:'여유 있는 승리', text:'체력 절반 이상으로 우두머리 처리', n:1, v:S => S.stats.sound || 0},
+  many:  {s:'여럿 상대', text:'둘 이상의 적과 싸워 승리', n:1, v:S => S.stats.many || 0},
   redo:  {s:'설욕', text:'틀렸던 문제 7개 맞히기', n:7, v:S => S.stats.redo || 0, when:c => c.wrong >= 10},
   fresh: {s:'새 문항', text:'처음 맞히는 문항 20개', n:20, v:S => S.stats.fresh || 0, when:c => c.left >= 80}
 };
 /* 일일 의뢰: [설명, 목표, 집계 이름] */
 const DAILY = [['문제 15개 맞히기',15,'right'],['거짓인 부분 5번 찾기',5,'crit'],['숫자 직접 입력 3번 성공',3,'typed'],['처음 보는 문항 8개 맞히기',8,'fresh'],['틀렸던 문제 2개 다시 맞히기',2,'redo'],['전투 3번 승리',3,'win'],['정예나 우두머리 1번 처리',1,'big'],['저주 2장 풀기',2,'lift'],['기술 4번 쓰기',4,'skill']];
-
-/* 이야기. [말하는 이, 문장]. '' = 해설 */
-const STORY = {
-  open:[['','12월 31일 밤 11시. 마감까지 한 시간.'],['','팀장 자리가 비어 있다. 모니터에는 맞지 않는 세무 장부, 키보드 위에는 녹슨 열쇠 하나.'],['','쪽지가 붙어 있다. "문서고에는 내려가지 말 것."'],['나','입사한 지 석 달. 문서고가 있다는 말은 처음 들었다.'],['','엘리베이터에는 없던 버튼이 켜진다. 지하 1층.'],['','아래에서 종이 넘기는 소리가 난다. 한 장, 또 한 장. 누군가 전표를 먹고 있다.'],['나','혼자서는 못 내려간다. 같이 갈 세 사람이 필요하다.']],
-  in0:[['펜잡이','신입이 여기까지 왔네. 팀장이 말 안 했나.'],['나','무슨 말이요?'],['펜잡이','잘못 처리한 전표는 죽지 않아. 여기서 자라지.'],['','서가 끝에서 봉투 하나가 스스로 입을 벌린다.']],
-  boss0:[['','바닥이 울린다. 압수 딱지가 붙은 상자가 몸을 일으킨다.'],['방패지기','저 안에 석 달치 법인세 장부가 들어 있어. 찢기 전에 꺼내야 해.']],
-  out0:[['','상자가 갈라지고 장부가 쏟아진다. 마지막 장에 한 팀장의 글씨가 있다.'],['쪽지','"고친 건 내가 아니다. 나도 고친 사람을 찾으러 내려왔다."'],['나','그럼 팀장님은 아직 이 아래에 계신 건가.'],['','지하 2층 버튼에 불이 들어온다.']],
-  in1:[['','지하 2층. 벽마다 사람 이름이 적힌 봉투가 걸려 있다.'],['감사관','원천징수영수증이군. 이름은 있는데 소득이 비어 있어.'],['감사관','누군가 사람들의 한 해를 통째로 지웠어.']],
-  boss1:[['','붉은 봉투가 이름을 하나씩 부른다. 불린 이름은 벽에서 사라진다.'],['추심꾼','다음은 네 이름이야. 부르기 전에 끝내자.']],
-  out1:[['','봉랍이 녹고 이름들이 벽으로 돌아온다. 사라진 이름 하나만 끝내 돌아오지 않는다.'],['쪽지','"내 이름이 없으면 찾지 마라. 대신 서명을 봐라. 전부 같은 손이다."'],['나','같은 손이 쓴 서명. 어디서 본 글씨인데.'],['','지하 3층 버튼에 불이 들어온다.']],
-  in2:[['','지하 3층. 동전 구르는 소리가 멈추지 않는다.'],['공장장','미룬 세금은 하루마다 불어. 여기 있는 놈은 몇 해를 먹은 거야.'],['셈술사','주판알이 저절로 움직인다. 가까이 있어.']],
-  boss2:[['','사슬에 묶인 동전 더미가 굴러온다. 한가운데 붉은 눈이 떠진다.'],['','덩어리 속에서 사람 목소리가 들린다. "모르면 넘기지 말라고 했잖아."']],
-  out2:[['','덩어리가 무너지고 동전 사이에서 결재판 하나가 나온다.'],['','잘못된 전표마다 같은 서명이 있다. 비스듬한 획, 끝이 말리는 버릇.'],['나','이건 내 글씨다.'],['','모르는 채로 넘긴 전표들. 석 달 동안 내가 찍은 승인. 그것들이 아래에서 자랐다.'],['쪽지','"늦지 않았다. 재무 장부의 층에서 기다리겠다. 한도윤."'],['','1장 세무 서고 끝. 2장 맞지 않는 장부의 층으로 이어진다.']],
-  join_courier:[['','계단참에 소포 더미가 서 있다. 가까이 가니 밑에 사람이 있다.'],['배달부','지하에도 배달은 와. 받는 사람이 없어서 그렇지.'],['나','어디로 가는 편지인데요?'],['배달부','주소는 하나야. 전부 한 팀장 앞.'],['배달부','같이 내려가자. 자료는 내가 들어 줄게.']],
-  join_rookie:[['','사무실 구석, 서류 더미 뒤에서 안경이 반짝인다.'],['수습생','저, 이거 하나만 여쭤봐도 돼요?'],['나','나도 석 달밖에 안 됐는데.'],['수습생','그럼 같이 틀려도 되겠네요. 두 번은 안 틀리려고요.'],['','수습생이 제 팔만 한 스테이플러를 어깨에 멘다.']],
-  join_stoker:[['','압수 상자가 쓰러진 자리에서 누군가 재를 퍼 담고 있다.'],['화부','여기서 나온 건 전부 내 보일러로 들어가.'],['나','장부도요?'],['화부','맞는 장부는 안 타. 틀린 장부만 잘 타지.'],['화부','아래에 태울 게 더 있다고 들었는데. 앞장서.']],
-  join_scale:[['','이름이 돌아온 벽 앞에 저울을 멘 사람이 서 있다. 눈은 천으로 가렸다.'],['저울지기','네가 고른 답을 여기 올려 봐.'],['','접시 하나가 바닥까지 내려간다.'],['저울지기','거짓이 섞이면 무거워져. 사람도 마찬가지고.'],['저울지기','아래층에 가장 무거운 것이 있어. 같이 달아 보자.']],
-  lose:[['','촛불이 꺼졌다. 눈을 뜨니 내 자리다. 시계는 아직 밤 11시.'],['나','틀린 문제가 아래에서 기다리고 있다.']]
-};
-const NOTES = [
-  '첫째 날. 신고서 한 장이 비었다. 다시 썼다. 아침에 보니 또 비어 있다.',
-  '기한을 세는 법부터 틀렸다. 첫날을 넣으면 하루가 모자란다. 그 하루가 서고에 구멍을 냈다.',
-  '손금불산입 네 글자를 빼먹은 전표를 찾았다. 전표가 나를 쳐다봤다.',
-  '상자에 귀를 대면 숫자 읽는 소리가 들린다. 전부 한도를 넘긴 금액이다.',
-  '내가 고친 줄은 다음 날 원래대로 돌아온다. 이해하지 않고 베낀 줄만 그렇다.',
-  '펜잡이를 만났다. 그 사람도 처음에는 신입이었다고 한다. 몇 년 전인지는 말하지 않았다.',
-  '벽에 걸린 이름을 세어 보았다. 회사 사람보다 하나 많다.',
-  '배당에 더하는 가산액을 잊은 밤, 붉은 봉투가 처음 말을 걸었다.',
-  '서명을 비교했다. 잘못된 전표의 서명은 모두 한 사람 것이다. 그 사람은 아직 입사하지 않았다.',
-  '공급시기를 헷갈리면 이 층의 시간도 엉킨다. 어제 쓴 쪽지를 내일 주웠다.',
-  '덩어리는 미룬 날을 먹는다. 오늘 하나를 제대로 알면 하루치가 줄어든다.',
-  '이 쪽지를 읽는 사람에게. 네가 틀린 것을 부끄러워하지 마라. 틀린 채로 승인하는 것만 하지 마라.'
-];
-if (typeof module !== 'undefined') module.exports = {GRADE,CARDS,HEROES,SKILL_LV,MAXLV,HGRADE_LV,ACCS,WPOW,AFFIX,SUPPLY,RELICS,FOES,STAGES,DIFF,NODE,EVENTS,OFFICE,ACHV,DAILY,STORY,NOTES,HGRADE_TEXT,TRAIT_LV,TRAIT_KIND,TRAITS,COMBOS,PASS,GOALS,RUNGOALS};
+if (typeof module !== 'undefined') module.exports = {GRADE, CARDS, TRAIT_LV, TRAIT_KIND, TRAITS, ACCS, WPOW, AFFIX, SUPPLY, RELICS, EVENTS, OFFICE, ACHV, PASS, GOALS, GOALS_FA, GOALS_CM, RUNGOALS, DAILY, ...require('./heroes.js'), ...require('./foes.js'), ...require('./story.js')};
