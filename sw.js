@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION when files change.
-const VERSION = 'jg-v17';
+const VERSION = 'jg-v18';
 const ASSETS = ['./', 'index.html', 'quest.css', 'quest.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'];
 const DATA = [
   'data/notes-FA.json', 'data/notes-TX.json', 'data/notes-CM.json',

@@ -437,7 +437,7 @@ const TN = {FA:'재무회계',TX:'세무회계',CM:'원가관리회계',X:'기�
 const TORDER = SUBJ;
 const KEYS = ['1','2','3','4'];
 const CIRC = {'1':'①','2':'②','3':'③','4':'④'};
-const EXAM_AT = new Date(2026, 11, 19, 14, 0); // 제129회 2026-12-19(토) 14:00, local time
+const EXAM_AT = new Date(2027, 0, 30, 14, 0); // 제130회 2027-01-30(토) 14:00, local time
 const TAXNOTE = '세법 수치는 2026년 시행 기준. 교재와 대조 필요';
 const PASS = 70;
 // ?data=data-sample reads another folder (letters, digits, - and _ only). Default data/.
@@ -643,7 +643,7 @@ function ddayCard(){
     const b = by[t], p = b ? Math.round(b.ok / b.n * 100) : null;
     return `<a href="#/notes/${t}" class="tp-${t}"><span class="dot"></span><span>${TN[t]}</span><span class="bar"><i style="width:${p || 0}%"></i></span><span class="p ${p == null ? 'mut' : p < 50 ? 'bad-t' : p >= PASS ? 'ok-t' : ''}">${p == null ? '–' : p + '%'}</span></a>`;
   }).join('');
-  return `<div class="card dday rise"><div class="row" style="align-items:flex-end"><div class="sp"><div class="note">재경관리사 제129회</div><div class="dt">12월 19일(토) 14:00</div></div><div class="dd num">${lab}</div></div>
+  return `<div class="card dday rise"><div class="row" style="align-items:flex-end"><div class="sp"><div class="note">재경관리사 제130회</div><div class="dt">1월 30일(토) 14:00</div></div><div class="dd num">${lab}</div></div>
   <div class="weak" style="margin-top:14px">${rows}</div>
   <div class="note" style="margin-top:6px">과목별 정답률, 제출한 모의고사 기준. 과목마다 70% 이상이 합격선.</div></div>`;
 }
