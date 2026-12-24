@@ -182,7 +182,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .note-to{display:grid;grid-template-columns:auto 1fr;column-gap:10px;margin-top:8px;font-size:14px;line-height:1.5}.note-to span{grid-row:1/9;padding:11px 0;color:var(--ink2)}.note-to a{grid-column:2;justify-self:start;padding:11px 0;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:4px}.pop>.pop-b>.note-to span{color:var(--chalk2)}.pop>.pop-b>.note-to a{color:var(--chalk)}
 .steps{display:grid;gap:6px;margin-top:8px;font-variant-numeric:tabular-nums}
 .steps li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
-.steps li:last-child{border:0;font-weight:700}
+.steps li:last-child{border:0}
+.steps:not(.each) li:last-child,.steps .hit{font-weight:700}
 .false{color:var(--red);font-weight:700;text-decoration:line-through;text-decoration-thickness:2px}
 .sheet-foot{padding:10px 18px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:#f1ecdd}
 .sheet .btn{color:var(--ink);border-color:var(--ink2)}

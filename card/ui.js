@@ -415,7 +415,8 @@ let pending = null;
 const noteTo = c => SUM_OF[c] ? `<p class="note-to"><span>요약노트</span>${SUM_OF[c].map(r => `<a href="../#/note/${r}" target="_blank" rel="noopener">${SUMS[r].replaceAll('·', '\u2060·\u200b')}</a>`).join('')}</p>` : '';
 // 해설. 오답 노트에서도 씀
 function explain(q, {res = {ok:true}, chosen = null, order = ['1','2','3','4'], expr = '', plain} = {}){
-  const u = q.unit || '원', list = q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''; let h = '';
+  const u = q.unit || '원', of = s => s.match(/^[①②③④](?:[, ·]+[①②③④])*/)?.[0] || '', each = (q.steps || []).filter(of).length > 1,   // 보기를 하나씩 설명하는 해설이면 마지막 줄이 아니라 정답 보기 줄을 굵게
+    list = q.steps ? `<ol class="steps${each ? ' each' : ''}">${q.steps.map(s => `<li${each && [].concat(q.accepted || q.a).some(a => of(s).includes('①②③④'[a - 1])) ? ' class="hit"' : ''}>${esc(s)}</li>`).join('')}</ol>` : ''; let h = '';
   if (res.tried !== undefined && !res.crit) h += `<p class="src">정답은 맞혔어요. 거짓인 부분은 아래 붉은 글자예요.</p>`;
   if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} ${fmt(q.num)}${u}${!res.ok && chosen === null ? ` <span class="false">${fmt(expr)}${u}</span>` : !res.ok && chosen ? ` <span class="false">${esc(q.o[chosen])}</span>` : ''}</p><div class="why"><h3>푸는 법</h3><p>${esc(q.hint)}</p>${list}${noteTo(q.card)}</div>${body(q).replace('class="src"', 'class="src" style="margin-top:22px"')}`;
   const ans = q.seg ? q.seg.map(s => s[0] === '*' ? `<span class="false">${esc(s.slice(1))}</span>` : esc(s)).join(' ') : (q.accepted || [q.a]).map(k => `${q.ofig || q.accepted ? CIRC[+k - 1] + ' ' : ''}${esc(q.o[k])}`).join('<br>');

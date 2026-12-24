@@ -38,22 +38,22 @@ const FOES = {
   parent: {name:'지배기업', art:'parent', hp:73, boss:1, moves:[{atk:13},{call:'sub', or:{atk:12}},{atk:9,times:2},{atk:18}], rage:'건물의 불이 한꺼번에 켜진다', lore:'지하 6층의 주인. 실에 매단 회사를 모두 제 재무제표에 합친다.'},
   sub:    {name:'종속기업', art:'sub', hp:12, aide:1, moves:[{atk:4},{guard:5}], lore:'실이 당기는 대로 움직인다. 한집안끼리 사고판 것은 합칠 때 지워진다.'},
 
-  doll:   {name:'만들다 만 인형', art:'doll', hp:30, moves:[{atk:8},{tire:1,atk:4},{atk:11}], lore:'월말까지 다 만들지 못한 재공품이다. 여태 들어간 솜과 바느질만큼만 값이 매겨진다.'},
-  cog:    {name:'톱니 벌레', art:'cog', hp:24, moves:[{atk:4,times:2},{grow:2,atk:3},{atk:5,times:2}], lore:'기계가 돈 시간을 먹고 자란다. 많이 먹은 제품일수록 간접비가 더 얹힌다.'},
-  smog:   {name:'간접비 매연', art:'smog', hp:32, moves:[{jam:1,atk:5},{guard:6,atk:6},{atk:10}], lore:'어느 제품에서 나왔는지 짚을 수 없는 비용이 떠다닌다. 공장 전체가 나눠 마신다.'},
-  spider: {name:'배부 거미', art:'spider', hp:56, elite:1, moves:[{atk:5,times:3},{jam:1,guard:8},{atk:15},{curse:1,atk:8}], lore:'간접비를 관으로 빨아들여 제품마다 나눠 붓는다. 기준이 틀리면 엉뚱한 제품이 넘친다.'},
-  belt:   {name:'멈추지 않는 컨베이어', art:'belt', hp:84, boss:1, moves:[{atk:4,times:3},{call:'doll', or:{atk:10}},{atk:16},{tire:1,guard:8}], rage:'벨트가 미친 듯이 빨라진다', lore:'지하 7층의 주인. 앞 공정에서 쌓인 원가를 다음 공정으로 쉬지 않고 넘긴다.'},
-  gap:    {name:'차이 그림자', art:'gap', hp:30, moves:[{atk:11},{curse:1,atk:5},{atk:9}], lore:'정해 둔 원가와 실제 원가가 어긋난 만큼 벌어진다. 유리할 때도 틈은 틈이다.'},
-  stake:  {name:'고정비 말뚝', art:'stake', hp:34, moves:[{guard:7},{atk:11},{atk:15}], lore:'공장이 쉬는 날에도 박혀 있다. 많이 만들수록 하나가 나눠 지는 무게는 준다.'},
-  bee:    {name:'공헌이익 벌', art:'bee', hp:21, moves:[{atk:4,times:2},{atk:8},{atk:4,times:3}], lore:'하나 팔릴 때마다 꿀을 한 방울 모은다. 고정비를 다 채우고 남은 꿀이 이익이다.'},
-  inspector:{name:'표준 검사관', art:'inspector', hp:54, elite:1, moves:[{atk:13},{tire:1,guard:10},{atk:8,times:2},{atk:17}], lore:'제품 하나에 들어야 할 원가를 미리 정해 둔다. 1원만 달라도 이유를 적게 한다.'},
-  pivot:  {name:'기울어진 손익분기점', art:'pivot', hp:84, boss:1, moves:[{atk:13},{grow:3},{atk:8,times:2},{guard:10,curse:1},{atk:19}], rage:'두 철골이 반대쪽으로 넘어간다', lore:'지하 8층의 주인. 매출과 총원가가 만나는 한 점에서 눈을 뜬다.'},
-  bones:  {name:'매몰비용 해골', art:'bones', hp:18, rise:1, moves:[{atk:8},{guard:5,atk:5},{atk:11}], lore:'이미 써서 되돌릴 수 없는 돈을 아직도 파낸다. 묻어 두고 가면 한 번 더 일어선다.'},
-  hound:  {name:'예산 사냥개', art:'hound', hp:26, moves:[{atk:5,times:2},{grow:2,atk:5},{atk:11}], lore:'정한 금액을 넘기면 냄새를 맡고 짖는다. 12월에는 남긴 부서 앞에서도 짖는다.'},
-  signpost:{name:'갈림길 표지판', art:'signpost', hp:30, moves:[{atk:8},{jam:1,guard:7},{atk:13}], lore:'길마다 달라지는 돈만 적혀 있다. 어느 길로 가도 똑같이 드는 돈은 묻지 않는다.'},
-  broker: {name:'대체가격 상인', art:'broker', hp:56, elite:1, moves:[{steal:15,atk:8},{atk:15},{guard:12,curse:1},{atk:11,times:2}], lore:'한 회사의 두 부서 사이에서 값을 부른다. 파는 쪽이 웃으면 사는 쪽이 화낸다.'},
-  deadline:{name:'마감', art:'deadline', hp:70, boss:1, moves:[{atk:11},{grow:2,guard:8},{atk:7,times:2},{curse:1,atk:8},{atk:16}], rage:'붉은 초침이 멈춘다', lore:'지하 9층의 주인. 미뤄 둔 일을 모두 삼키고 11시에 서 있다.'},
-  shade:  {name:'그림자', art:'shade', hp:24, aide:1, moves:[{curse:1,atk:4},{atk:6},{guard:6}], lore:'읽지 않은 서류에도 같은 힘으로 도장을 찍는다. 몇 해째냐고 물어본 사람이 없다.'}
+  doll:   {name:'만들다 만 인형', art:'doll', hp:26, moves:[{atk:10},{tire:1,atk:6},{atk:12}], lore:'월말까지 다 만들지 못한 재공품이다. 여태 들어간 솜과 바느질만큼만 값이 매겨진다.'},
+  cog:    {name:'톱니 벌레', art:'cog', hp:23, moves:[{atk:5,times:2},{grow:2,atk:5},{atk:6,times:2}], lore:'기계가 돈 시간을 먹고 자란다. 많이 먹은 제품일수록 간접비가 더 얹힌다.'},
+  smog:   {name:'간접비 매연', art:'smog', hp:31, moves:[{jam:1,atk:7},{guard:6,atk:7},{atk:13}], lore:'어느 제품에서 나왔는지 짚을 수 없는 비용이 떠다닌다. 공장 전체가 나눠 마신다.'},
+  spider: {name:'배부 거미', art:'spider', hp:48, elite:1, moves:[{atk:5,times:3},{jam:1,guard:8},{atk:17},{curse:1,atk:9}], lore:'간접비를 관으로 빨아들여 제품마다 나눠 붓는다. 기준이 틀리면 엉뚱한 제품이 넘친다.'},
+  belt:   {name:'멈추지 않는 컨베이어', art:'belt', hp:52, boss:1, moves:[{atk:5,times:3},{call:'doll', or:{atk:12}},{atk:17},{tire:1,guard:8}], rage:'벨트가 미친 듯이 빨라진다', lore:'지하 7층의 주인. 앞 공정에서 쌓인 원가를 다음 공정으로 쉬지 않고 넘긴다.'},
+  gap:    {name:'차이 그림자', art:'gap', hp:32, moves:[{atk:12},{guard:6,curse:1},{atk:12}], lore:'정해 둔 원가와 실제 원가가 어긋난 만큼 벌어진다. 유리할 때도 틈은 틈이다.'},
+  stake:  {name:'고정비 말뚝', art:'stake', hp:37, moves:[{guard:7},{atk:11},{atk:15}], lore:'공장이 쉬는 날에도 박혀 있다. 많이 만들수록 하나가 나눠 지는 무게는 준다.'},
+  bee:    {name:'공헌이익 벌', art:'bee', hp:23, moves:[{atk:4,times:2},{atk:9},{atk:4,times:3}], lore:'하나 팔릴 때마다 꿀을 한 방울 모은다. 고정비를 다 채우고 남은 꿀이 이익이다.'},
+  inspector:{name:'표준 검사관', art:'inspector', hp:50, elite:1, moves:[{atk:13},{tire:1,guard:8},{atk:8,times:2},{atk:17}], lore:'제품 하나에 들어야 할 원가를 미리 정해 둔다. 1원만 달라도 이유를 적게 한다.'},
+  pivot:  {name:'기울어진 손익분기점', art:'pivot', hp:90, boss:1, moves:[{atk:12},{grow:4},{atk:8,times:2},{guard:8,curse:1},{atk:17}], rage:'두 철골이 반대쪽으로 넘어간다', lore:'지하 8층의 주인. 매출과 총원가가 만나는 한 점에서 눈을 뜬다.'},
+  bones:  {name:'매몰비용 해골', art:'bones', hp:18, rise:1, moves:[{atk:10},{guard:8},{atk:13}], lore:'이미 써서 되돌릴 수 없는 돈을 아직도 파낸다. 묻어 두고 가면 한 번 더 일어선다.'},
+  hound:  {name:'예산 사냥개', art:'hound', hp:25, moves:[{atk:6,times:2},{grow:3},{atk:13}], lore:'정한 금액을 넘기면 냄새를 맡고 짖는다. 12월에는 남긴 부서 앞에서도 짖는다.'},
+  signpost:{name:'갈림길 표지판', art:'signpost', hp:29, moves:[{atk:9},{jam:1,guard:7},{atk:13}], lore:'길마다 달라지는 돈만 적혀 있다. 어느 길로 가도 똑같이 드는 돈은 묻지 않는다.'},
+  broker: {name:'대체가격 상인', art:'broker', hp:48, elite:1, moves:[{steal:15,atk:9},{atk:16},{guard:8,curse:1},{atk:10,times:2}], lore:'한 회사의 두 부서 사이에서 값을 부른다. 파는 쪽이 웃으면 사는 쪽이 화낸다.'},
+  deadline:{name:'마감', art:'deadline', hp:78, boss:1, moves:[{atk:11},{grow:3,guard:6},{atk:7,times:2},{curse:1,atk:8},{atk:15}], rage:'붉은 초침이 멈춘다', lore:'지하 9층의 주인. 미뤄 둔 일을 모두 삼키고 11시에 서 있다.'},
+  shade:  {name:'그림자', art:'shade', hp:14, aide:1, moves:[{atk:4},{guard:4},{curse:1,atk:3}], lore:'읽지 않은 서류에도 같은 힘으로 도장을 찍는다. 몇 해째냐고 물어본 사람이 없다.'}
 };
 const BOND = 5, RISE = .4, CALLS = 2;                                  // 짝을 잃었을 때 오르는 공격력, 다시 일어날 때 체력 비율, 전투마다 부하를 부르는 횟수
 /* 적의 다음 행동을 낱말로. m은 E.intent가 준 값. total은 줄어들 것을 다 뺀 실제 피해(내 방어를 빼기 전) */

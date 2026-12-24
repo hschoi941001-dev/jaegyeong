@@ -131,7 +131,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     sweeper:(S, q) => G.long(q), cook:(S, q) => prog[q.id]?.right > 0, guard:S => S.fight.tn.cards >= 2, changer:(S, q, d) => !!S.fight.prev && S.fight.prev !== d.slip, tailor:(S, q, d) => d.cost > 1, winder:(S, q, d, res) => !res || !!res.fast   // 풀기 전에는 빨리 푼다고 봄
   };
   const BONUS = {pen:.25, abacus:.15, shield:.1, audit:.4, collect:.6, foreman:0, courier:.1, rookie:.2, stoker:.1, scale:.3, sweeper:.3, cook:.3, guard:.5, changer:.35, tailor:.3, winder:.2};
-  const BY_SUBJ = [{}, {audit:.75, guard:.85, changer:.5, collect:.9, tailor:.5, winder:.3, scale:.15, shield:.05, stoker:.05}, {}];   // 과목마다 특기 문제가 나오는 비율이 달라, 재무는 이 값으로 바꿔 맞춤
+  const BY_SUBJ = [{}, {audit:.75, guard:.85, changer:.5, collect:.9, tailor:.5, winder:.3, scale:.15, shield:.05, stoker:.05}, {guard:1.7, changer:.95, audit:1, collect:.9, tailor:.95, abacus:.8, pen:.55, rookie:.5, sweeper:.65, winder:.45, courier:.05, scale:.35, cook:.1, shield:.05, stoker:.15}];   // 과목마다 특기 문제가 나오는 비율이 달라, 재무와 원가는 이 값으로 바꿔 맞춤
   const matches = (S, h, c, res) => SPEC[h](S, QS[c.q], CARDS[c.c], res);
   const growth = (S, k) => Math.min(k.sk.includes('roo3a') ? .65 : .45, S.grow || 0);
   // 환전상의 환율. 카드를 뽑을 때 정해진 자리(fx)를 지금 범위에 맞춤. 5% 단위
