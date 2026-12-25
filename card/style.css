@@ -38,8 +38,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 /* 등급 */
 .g0,.r0{--g:#b9afa4}.g1,.r1{--g:#93cc8c}.g2,.r2{--g:#86bbf2}.g3,.r3{--g:#cfa3f5}.g4,.r4{--g:#f4b942}
 .g{display:inline-block;font-size:12px;font-weight:700;line-height:1;color:var(--g);border:1px solid currentColor;border-radius:3px;padding:3px 5px;vertical-align:2px;white-space:nowrap}
-.stars{color:#f0cf85;font-size:13px;letter-spacing:1px}.stars i{color:#857c89;font-style:normal}
-.gi{width:40px;height:40px;flex:none;display:block}
+.stars{color:#f9db98;font-size:13px;letter-spacing:1px}.stars i{color:#857c89;font-style:normal}
+.gi{width:40px;height:40px;flex:none;display:block;pointer-events:none;user-select:none;-webkit-user-select:none}
 
 /* 사무실 */
 #hub{padding:0 16px calc(86px + env(safe-area-inset-bottom))}
@@ -52,7 +52,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 p.empty{padding:14px 0;border-block:1px solid var(--deskline)}
 
 .meter{display:block;position:relative;height:6px;border-radius:3px;background:#09080b;overflow:hidden}
-.meter i{position:absolute;inset:0;background:#d9a83f;transform-origin:0 50%}
+/* 게이지 색은 단색 그림(ui/flat-*). 색으로 칠하면 강제 어두운 화면에서 거의 검정이 됨 */
+.meter i{position:absolute;inset:0;background:url(ui/flat-gold.webp);transform-origin:0 50%}
 
 .btn.sm{min-height:44px;padding:0 13px;font-size:14px;flex:none}
 .done{color:#93cc8c!important;font-weight:600;white-space:nowrap}
@@ -92,7 +93,7 @@ p.empty{padding:14px 0;border-block:1px solid var(--deskline)}
 .pop textarea{width:100%;background:#121015;color:var(--chalk);border:1px solid var(--chalk2);border-radius:5px;padding:10px;font:14px/1.4 ui-monospace,Consolas,monospace;word-break:break-all}
 .pop textarea::placeholder{color:#a79da4}
 .pop li{text-wrap:pretty}
-.err{color:#ff9c86;font-size:14.5px}
+.err{color:#ff8a70;font-size:14.5px}
 .big-i{display:grid;place-items:center;padding:6px 0}.big-i .gi{width:104px;height:104px}
 
 .review{background:var(--paper);color:var(--ink);padding:14px;border-radius:4px}
@@ -125,7 +126,7 @@ p.empty{padding:14px 0;border-block:1px solid var(--deskline)}
 .room-in h1{font:400 36px/1.15 SM,serif;letter-spacing:-.02em}
 .room-in h2{font:400 22px/1.3 SM,serif;margin-top:8px}
 
-.out{font-size:17px;line-height:1.7}.out{color:#f0cf85}
+.out{font-size:17px;line-height:1.7}.out{color:#f9db98}
 blockquote{margin:0;padding:16px 18px;background:var(--paper);color:var(--ink);border-radius:3px;font-size:16.5px;line-height:1.7}
 
 /* 결과 */
@@ -155,7 +156,7 @@ blockquote{margin:0;padding:16px 18px;background:var(--paper);color:var(--ink);b
 /* 두 칸 목록의 밑줄이 끊기지 않게 */
 
 /* 알림 창 */
-.near{margin:5px 0 0;text-align:center}.pop .mock{margin-top:16px;padding-top:14px;border-top:1px solid var(--deskline)}.pop .btn.on{background:#352b1d;border-color:#e3b44c;color:#f0cf85}
+.near{margin:5px 0 0;text-align:center}.pop .mock{margin-top:16px;padding-top:14px;border-top:1px solid var(--deskline)}.pop .btn.on{background:#352b1d;border-color:#e3b44c;color:#f9db98}
 /* 판 안의 방: 배경은 그 층의 그림. 머리줄 아래에서 시작해 글자가 그림에 묻히지 않음 */
 #room[data-p=rest]{background:linear-gradient(var(--desk) 88px,#0f0d1230 136px,#0f0d1230 24dvh,var(--desk) 52dvh),url(img/bg-rest.webp) 50% 0/100% auto no-repeat var(--desk)}
 #room[data-p=shop]{background:linear-gradient(var(--desk) 88px,#0f0d1240 124px,var(--desk) 330px),url(img/bg-shop.webp) 50% 14px/100% auto no-repeat var(--desk)}

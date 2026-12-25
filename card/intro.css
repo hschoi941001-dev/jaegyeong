@@ -14,7 +14,7 @@
 .t-act{position:absolute;z-index:2;left:22px;right:22px;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));display:grid;gap:9px;justify-items:center}
 .t-act .btn{width:100%;max-width:360px;min-height:64px;font:400 25px/1 SM,serif;-webkit-text-stroke:.35px currentColor}
 .t-act .btn:not(.primary){min-height:54px;font:700 17px/1 var(--body);-webkit-text-stroke:0}
-.t-act .textbtn{min-height:44px;font-size:15px;color:#e6d5b6;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#8a6d3c}
+.t-act .textbtn{min-height:44px;font-size:15px;color:#ebdabd;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#8a6d3c}
 /* 이야기: 두 사람이 마주 서고, 말하는 이가 앞으로 */
 .story{position:fixed;inset:0;z-index:40;background:#0a070a;overflow:hidden}
 .story::before{content:"";position:absolute;inset:-12px;background:linear-gradient(#08060a40,#08060a00 30%,#08060a1a 52%,#08060ad9 84%),var(--bg,url(img/bg.webp)) 50% 60%/cover;animation:pan 14s ease-out both}

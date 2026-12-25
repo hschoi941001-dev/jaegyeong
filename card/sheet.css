@@ -8,15 +8,16 @@
 .sh-art i{position:absolute;inset:7px;background:50%/cover}
 .sheet-head h2{font:400 23px/1.2 SM,serif;letter-spacing:-.02em;outline:0;text-shadow:0 2px 3px #000}
 .sheet-head p{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;margin-top:4px;font-size:15px;font-weight:700;color:#ffdf9c}
-.sheet-head p .no{color:#ffa591}
+.sheet-head p .no{color:#ff8a70}
 .sheet-head p span{display:inline-flex;align-items:center;gap:3px}.sheet-head p .gi{width:19px;height:19px}
 .sheet-head .medal{width:54px;height:54px}
 /* 빠르게 풀면 세지는 사람: 타들어 가는 심지 */
 .left{flex-basis:100%;position:relative;height:17px;margin-top:2px}
-.left i{position:absolute;left:0;right:46px;top:6px;height:5px;border-radius:3px;background:linear-gradient(90deg,#8d5a22,#ffb347);transform-origin:0 50%}
-.left b{position:absolute;right:0;top:-2px;font-size:14px;font-variant-numeric:tabular-nums;color:#ffcf7a}.left.late i{opacity:0}.left.late b{color:var(--dimtx);font-weight:600}
+.left i{position:absolute;left:0;right:46px;top:6px;height:5px;border-radius:3px;background:linear-gradient(90deg,#8d5a22,#8d5a2200),url(ui/flat-gold.webp);transform-origin:0 50%}
+.left b{position:absolute;right:0;top:-2px;font-size:14px;font-variant-numeric:tabular-nums;color:#ffdb88}.left.late i{opacity:0}.left.late b{color:var(--dimtx);font-weight:600}
 /* 종이 */
-.sheet-body{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;margin:0 5px;padding:20px 21px 30px;border:1px solid transparent;border-image:url(ui/paper.webp) 96 fill/30px stretch;scrollbar-width:thin;scrollbar-color:#a78f66 #0000}
+.sheet-page{position:relative;isolation:isolate;flex:1;min-height:0;display:flex;margin:0 5px;border:1px solid transparent;border-image:url(ui/paper.webp) 96 fill/30px stretch}
+.sheet-body{flex:1;min-width:0;overflow:hidden auto;overscroll-behavior:contain;padding:20px 21px 30px;scrollbar-width:thin;scrollbar-color:#a78f66 #0000}
 .src{font-size:14px;color:#6b5842;margin-bottom:7px}.src b{color:#a5281d}
 .q{font-size:17.5px;line-height:1.6;font-weight:600;letter-spacing:-.012em}
 .pass{margin-top:12px;padding:11px 13px;border:1.5px solid #8d7a5d;background:#fffaea;font-size:15.5px;display:grid;gap:7px}

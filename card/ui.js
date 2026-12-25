@@ -12,11 +12,10 @@ boot(store.get('meta', null));
 let kept = null; { const was = S; if (S) S = E.fixRun(S); if (was && !S && STAGES[was.stage] && !G.ready(chOf(was.stage))) kept = was; }
 const save = () => { if (S) kept = null; store.set('run2', S || kept); store.set('prog', prog); store.set('meta', G.M); };
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-/* 그림 묶음 둘은 처음 한 번만 읽어 문서 안에 넣어 둠. 파일을 바로 가리키면 다시 그릴 때마다 새로 풀어서 한순간 비어 보임. 못 읽었을 때만 파일을 가리킴 */
-let icoFile = false;
-const icons = Promise.all(['icons.svg','icons2.svg'].map(f => fetch(f).then(r => r.ok ? r.text() : Promise.reject(new Error(f))))).then(l => { const d = document.createElement('div'); d.hidden = true; d.innerHTML = l.join(''); document.body.append(d); }).catch(() => { icoFile = true; });
-const gi = (n, c = '') => `<svg class="gi ${c}" viewBox="0 0 64 64" aria-hidden="true"><use href="${icoFile ? 'icons.svg' : ''}#${n}"/></svg>`;
-const eu = (n, c = '') => `<svg class="gi ${c}" viewBox="0 0 64 64" aria-hidden="true"><use href="${icoFile ? 'icons2.svg' : ''}#${n}"/></svg>`;   // 효과와 화면 단추 그림
+/* 아이콘은 그림 파일로 부름. 문서 안에 벡터로 그리면 삼성 인터넷이 어두운 화면을 강제할 때 색이 파스텔로 뒤바뀜. 그림 파일은 어두워지기만 함
+   decoding="sync"와 icoPic은 다시 그릴 때 한순간 비어 보이지 않게 하려는 것 */
+const gi = (n, c = '') => `<img class="gi ${c}" src="ui/i/${n}.webp" width="64" height="64" alt="" decoding="sync">`, eu = gi;   // eu: 효과와 화면 단추 그림
+const icoPic = [], icoWarm = () => { icoPic.length = 0; for (const n of ICONS){ const i = new Image(); i.fetchPriority = 'low'; i.src = `ui/i/${n}.webp`; icoPic.push(i); } };
 const fmt = n => Number(n).toLocaleString('ko-KR', {maximumFractionDigits:6});
 const CIRC = ['①','②','③','④'], SLIP = {atk:'공격', def:'방어', skill:'보조'};
 const gtag = g => `<span class="g g${g}">${GRADE[g]}</span>`;
@@ -110,11 +109,13 @@ function coachDue(then = () => {}){
 }
 async function coach(l, then){
   const d = $('coach'); let i = 0; $('app').inert = true; await Promise.race([wait(1200), Promise.all([...$('hand').children].flatMap(b => b.getAnimations()).map(a => a.finished.catch(() => {})))]); d.hidden = false;   // 날아오는 카드가 멈춘 뒤에 비춤
-  d.innerHTML = `<i class="c-hole"></i><div class="c-box"><span class="medal on"><span class="face f-npc"></span></span><p aria-live="polite"></p><small></small></div><button type="button" class="c-go" aria-label="다음"></button>${l.length > 1 ? '<button type="button" class="c-skip">건너뛰기</button>' : ''}`;
-  const hole = d.querySelector('.c-hole'), box = d.querySelector('.c-box'), end = () => { d.hidden = true; d.innerHTML = ''; $('app').inert = false; removeEventListener('resize', draw); then(); };
+  d.innerHTML = `<i class="c-dim"></i><i class="c-hole"></i><div class="c-box"><span class="medal on"><span class="face f-npc"></span></span><p aria-live="polite"></p><small></small></div><button type="button" class="c-go" aria-label="다음"></button>${l.length > 1 ? '<button type="button" class="c-skip">건너뛰기</button>' : ''}`;
+  const dim = d.querySelector('.c-dim'), hole = d.querySelector('.c-hole'), box = d.querySelector('.c-box'), end = () => { d.hidden = true; d.innerHTML = ''; $('app').inert = false; removeEventListener('resize', draw); then(); };
   function draw(){
     const R = [...document.querySelectorAll(l[i][0])].map(e => e.getBoundingClientRect()).filter(r => r.width), H = innerHeight, W = innerWidth, edge = (f, k) => Math.round(f(...R.map(r => r[k]))), x0 = Math.max(4, edge(Math.min, 'left') - 6), y0 = Math.max(4, edge(Math.min, 'top') - 6), x1 = Math.min(W - 4, edge(Math.max, 'right') + 6), y1 = Math.min(H - 4, edge(Math.max, 'bottom') + 6);
-    if (!R.length) return next(); hole.style.cssText = `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`; const up = y0 > H - y1; box.style.cssText = up ? `bottom:${H - y0 + 16}px` : `top:${y1 + 16}px`; box.classList.toggle('up', up); box.style.setProperty('--tail', Math.max(34, Math.min(box.offsetWidth - 34, (x0 + x1) / 2 - box.offsetLeft)) + 'px');
+    if (!R.length) return next(); hole.style.cssText = `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`;
+    dim.style.clipPath = `path(evenodd,"M-99 -99H${W + 99}V${H + 99}H-99ZM${x0 + 14} ${y0}H${x1 - 14}A14 14 0 0 1 ${x1} ${y0 + 14}V${y1 - 14}A14 14 0 0 1 ${x1 - 14} ${y1}H${x0 + 14}A14 14 0 0 1 ${x0} ${y1 - 14}V${y0 + 14}A14 14 0 0 1 ${x0 + 14} ${y0}Z")`;   // 비추는 자리만 뚫은 어두운 막. 그림자로 칠하면 삼성 인터넷이 회색으로 바꿈
+    const up = y0 > H - y1; box.style.cssText = up ? `bottom:${H - y0 + 16}px` : `top:${y1 + 16}px`; box.classList.toggle('up', up); box.style.setProperty('--tail', Math.max(34, Math.min(box.offsetWidth - 34, (x0 + x1) / 2 - box.offsetLeft)) + 'px');
     box.querySelector('p').textContent = l[i][1]; box.querySelector('small').textContent = l.length > 1 ? `${i + 1} / ${l.length}` : ''; box.classList.remove('new'); void box.offsetWidth; box.classList.add('new');
   }
   const next = () => ++i < l.length ? draw() : end();

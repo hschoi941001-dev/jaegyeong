@@ -15,9 +15,9 @@ button.plate{transition:var(--press)}button.plate:active{transform:translateY(1p
 .home.in{transform:translateX(-50%) scale(2.5);filter:brightness(.12)}
 .wall{position:absolute;inset:0;width:100%;height:100%;-webkit-user-select:none;user-select:none}
 .thing{position:absolute;padding:0;border:0;background:none;color:inherit}
-.thing img{position:absolute;inset:0;width:100%;height:100%;transition:filter .15s;-webkit-user-select:none;user-select:none}
+.thing img:not(:where(.gi)){position:absolute;inset:0;width:100%;height:100%;transition:filter .15s;-webkit-user-select:none;user-select:none}
 button.thing{transition:transform .12s ease-out}
-button.thing:active{transform:scale(.975)}button.thing:active img{filter:brightness(1.28)}
+button.thing:active{transform:scale(.975)}button.thing:active img:not(:where(.gi)){filter:brightness(1.28)}
 .thing .tag{position:absolute;left:50%;top:0;transform:translateX(-50%);min-height:28px;padding:0 10px 1px;font-size:14px;filter:drop-shadow(0 3px 4px #0009)}
 .t-lift .tag{display:none}
 .t-board .tag{top:auto;bottom:-15px}.t-shelf .tag{top:17.4%}.t-cabinet .tag{top:20.5%}.t-desk .tag{top:auto;bottom:15%}
@@ -42,7 +42,7 @@ button.thing:active{transform:scale(.975)}button.thing:active img{filter:brightn
 .strip b{display:block;font-size:15px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}.strip span{white-space:nowrap}
 .strip small{font-size:13px;color:#5b4a38;font-variant-numeric:tabular-nums}
 .strip>span:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
-.strip .meter{height:6px;border-radius:3px;background:#b5a27f;overflow:hidden;box-shadow:inset 0 1px 2px #0006}.strip .meter i{background:#a5281d}
+.strip .meter{height:6px;border-radius:3px;background:#5b3f22;overflow:hidden;box-shadow:inset 0 1px 2px #0006}
 .strip.ok{grid-template-columns:1fr auto;align-items:center;padding-right:18px}.strip em{font-style:normal;font-weight:800;font-size:15px;color:#fff1dc;padding:5px 12px 6px;border-radius:5px;background:#9c2a1d;box-shadow:0 2px 0 #55110a;white-space:nowrap}
 .strip.ok{animation:hop 1.8s var(--out) infinite}
 /* 아래 단추 줄 */
@@ -57,15 +57,15 @@ button.thing:active{transform:scale(.975)}button.thing:active img{filter:brightn
 .ride{min-height:68px;flex-direction:column;gap:1px;line-height:1.15;border-image-width:23px}
 .ride b{font:400 25px/1.15 SM,serif;letter-spacing:-.01em;-webkit-text-stroke:.4px currentColor}.ride small{font-size:13.5px;font-weight:700;color:#4a2f0c}.ride:has(small){padding-bottom:10px}
 /* 꾸미기: 방이 어두워지고 물건마다 값표 */
-.home.fix .wall,.home.fix .t-lift img{filter:brightness(.5) saturate(.7)}.home.fix .t-lift::after{display:none}
-.home.fix .ghost img{opacity:.42;filter:grayscale(1) brightness(1.7)}
+.home.fix .wall,.home.fix .t-lift img:not(:where(.gi)){filter:brightness(.5) saturate(.7)}.home.fix .t-lift::after{display:none}
+.home.fix .ghost img:not(:where(.gi)){opacity:.42;filter:grayscale(1) brightness(1.7)}
 .home.fix .tag{top:50%;transform:translate(-50%,-50%);min-height:34px;font-size:15px;font-variant-numeric:tabular-nums}.home.fix .t-board .tag,.home.fix .t-desk .tag{bottom:auto}.home.fix .t-plant .tag{top:70%;left:56%}.home.fix .t-bed .tag{left:62%;top:42%}.home.fix .t-machine .tag{top:38%}
-.tag.cost .gi{width:20px;height:20px}.tag.cost.no{color:#e89a88}.tag.cost.full{color:#a9d59b}
+.tag.cost .gi{width:20px;height:20px}.tag.cost.no{color:#ff8a70}.tag.cost.full{color:#cdeabb}
 .fix-say{position:absolute;z-index:6;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));text-align:center;font-size:15px;color:var(--cream);text-shadow:var(--line)}
-.thing.new img{animation:landed .5s var(--out)}@keyframes landed{0%{transform:translateY(-26px) scale(1.06);opacity:0}60%{transform:none;opacity:1}78%{transform:scale(1.03,.96)}}
+.thing.new img:not(:where(.gi)){animation:landed .5s var(--out)}@keyframes landed{0%{transform:translateY(-26px) scale(1.06);opacity:0}60%{transform:none;opacity:1}78%{transform:scale(1.03,.96)}}
 .fix-pic{height:150px;display:grid;place-items:center}.fix-pic img{max-width:100%;height:150px;object-fit:contain;filter:drop-shadow(0 10px 10px #0008)}
-.lv{display:flex;justify-content:center;gap:7px;margin:10px 0 12px}.lv i{width:15px;height:15px;transform:rotate(45deg);background:#0c0a0e;border:2px solid #7c6844}.lv i.on{background:var(--gold);border-color:#6d4a12}
-.fix-now,.fix-next{text-align:center;font-size:16px}.fix-now{color:var(--dimtx)}.fix-next{margin:6px 0 14px;font-weight:700;font-size:18px}.fix-next small{display:block;font-size:14px;font-weight:700;color:var(--gold)}
+.lv{display:flex;justify-content:center;gap:7px;margin:10px 0 12px}.lv i{width:15px;height:15px;transform:rotate(45deg);background:linear-gradient(#0c0a0e,#0c0a0e);border:2px solid #7c6844}.lv i.on{background:url(ui/flat-gold.webp);border-color:#6d4a12}
+.fix-now,.fix-next{text-align:center;font-size:16px}.fix-now{color:var(--dimtx)}.fix-next{margin:6px 0 14px;font-weight:700;font-size:18px}.fix-next small{display:block;font-size:14px;font-weight:700;color:#ffdb84}
 
 /* 승강기. 바깥 풍경, 문짝, 안쪽 벽 순서로 겹침. 그림 lift.webp(1080×1400), 문 자리 x 120~960, y 250~1250. 조작판이 차지하고 남은 높이에 맞춤 */
 #hub[data-tab=stage] #hubMain{display:flex;flex-direction:column}
@@ -82,7 +82,7 @@ button.thing:active{transform:scale(.975)}button.thing:active img{filter:brightn
 .v-boss.two img{height:86%;max-width:58%;margin:0 -5%}.v-boss.two img+img{animation-delay:-1.4s}
 .v-name{position:absolute;left:0;right:0;bottom:2.6%;padding:0 6%;text-align:center;text-shadow:var(--line)}
 .v-name h2{font:400 22px/1.2 SM,serif;color:#fff0d2;letter-spacing:-.02em;-webkit-text-stroke:.3px currentColor;white-space:nowrap}
-.v-name p{font-size:15px;color:#ffb39f;font-weight:700;line-height:1.35}
+.v-name p{font-size:15px;color:#ff8a70;font-weight:700;line-height:1.35}
 .v-name .bar{margin-top:3px}
 .leaf{position:absolute;top:0;width:50.4%;height:100%;background:url(ui/door-l.webp) 0 0/100% 100%;transition:transform .42s cubic-bezier(.4,0,.2,1)}
 .dl{left:0;transform:translateX(-101%)}.dr{right:0;background-image:url(ui/door-r.webp);transform:translateX(101%)}
@@ -94,8 +94,8 @@ button.thing:active{transform:scale(.975)}button.thing:active img{filter:brightn
 .f-row{display:grid;grid-template-columns:1fr repeat(3,56px);align-items:center;gap:6px}
 .f-name{display:grid;grid-template-columns:1fr;gap:2px;min-height:52px;align-content:center;padding:0 8px 0 5px;border:0;background:none;color:var(--dimtx);text-align:left}
 .f-name b{font:400 19px/1.15 SM,serif;letter-spacing:-.02em;-webkit-text-stroke:.25px currentColor}.f-name small{font-size:13px;line-height:1.25;white-space:nowrap;letter-spacing:-.02em}
-.f-row.on .f-name{color:#fff0d2}.f-row.on .f-name small{color:#e8cd94}.f-row.ok .f-name small{color:#b9dba4}
-.f-name .meter{height:6px;border-radius:3px;background:#0b080a;overflow:hidden;box-shadow:inset 0 1px 1px #000}.f-name .meter i{background:#c99a45}.f-row.ok .meter i{background:#7fae63}
+.f-row.on .f-name{color:#fff0d2}.f-row.on .f-name small{color:#f3dcab}.f-row.ok .f-name small{color:#cdeabb}
+.f-name .meter{height:6px;border-radius:3px;background:#0b080a;overflow:hidden;box-shadow:inset 0 1px 1px #000}.f-row.ok .meter i{background:url(ui/flat-green.webp)}
 .key{position:relative;width:56px;height:56px;padding:0;border:0;background:url(ui/key.webp) 50%/100% 100%;transition:transform .08s,filter .12s}
 .key b{font:400 25px/1 SM,serif;color:#33210e;-webkit-text-stroke:.5px currentColor}
 .key.on{background-image:url(ui/key-on.webp)}.key.on b{color:#5a1d05}
@@ -110,7 +110,7 @@ button.thing:active{transform:scale(.975)}button.thing:active img{filter:brightn
 .mates{display:flex;gap:1px}.mates .medal{width:52px;height:52px}
 .mates small{position:absolute;z-index:2;right:1px;bottom:-3px;min-width:20px;padding:0 4px;border-radius:9px;background:#1b1412;border:1px solid #8a6d3c;font-size:12.5px;line-height:17px;font-weight:800;color:#ffe6ad}
 .mates .medal:active{transform:scale(.94)}
-.f-say{text-align:center;font-size:14px;line-height:1.35;color:#e2cfa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-say{text-align:center;font-size:14px;line-height:1.35;color:#eedcb5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f-go{display:grid;grid-auto-flow:column;grid-auto-columns:auto;grid-template-columns:1fr;gap:8px}.f-go .btn{min-height:58px;font:400 23px/1 SM,serif;-webkit-text-stroke:.35px currentColor}.f-go .btn:not(.gold){font:700 16px/1 var(--body);-webkit-text-stroke:0}.f-go .btn:first-child:not(:last-child){order:2}
 .f-go .two{flex-direction:column;gap:1px;padding-bottom:8px}.f-go .two b{font:inherit;font-size:21px}.f-go .two small{font:700 13px/1.1 var(--body);color:#4a2f0c;-webkit-text-stroke:0}
 /* 옛 메뉴가 옮겨 간 자리(한 번만) */

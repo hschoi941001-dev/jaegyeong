@@ -6,6 +6,7 @@
 <title>마감 전야</title>
 <meta name="description" content="재경관리사 기출로 싸우는 지하 문서고 카드 게임">
 <meta name="theme-color" content="#131217">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -51,7 +52,7 @@
       <p class="meet" id="meet" role="status" hidden></p>
     </div>
     <header class="top">
-      <button class="iconbtn" id="quit" type="button" aria-label="나가기"><svg class="gi" viewBox="0 0 64 64" aria-hidden="true"><use href="#u-door"/></svg></button>
+      <button class="iconbtn" id="quit" type="button" aria-label="나가기"><img class="gi" src="ui/i/u-door.webp" width="64" height="64" alt="" decoding="sync"></button>
       <p class="where" id="where"></p>
       <button class="iconbtn" data-sound type="button"></button>
     </header>
@@ -81,7 +82,7 @@
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="paper" id="paper">
     <header class="sheet-head"><span class="sh-art" id="sheetArt"></span><div><h2 id="sheetTitle" tabindex="-1"></h2><p id="stake"></p></div><span id="sheetWho"></span></header>
-    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-page"><div class="sheet-body" id="sheetBody"></div></div>
     <footer class="sheet-foot" id="sheetFoot"></footer>
   </div>
 </div>

@@ -161,7 +161,7 @@ $('hubMain').onclick = e => {
 
 /* 새 버전. BUILD는 이 화면이 몇 번째 판인지(sw.py가 sw.js와 함께 고침). 저장된 판 번호는 서비스 워커가 만든 저장소 이름 jgcard-N.
    새 판이 자리를 잡으면 처음 화면과 사무실에서는 한 번 다시 열고, 판 안에서는 알림만 띄웠다가 사무실로 나올 때 다시 엶 */
-const APP = '3.0', BUILD = 11, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
+const APP = '3.0.1', BUILD = 12, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
 let stale = 0, asked = Date.now();
 const savedNo = async () => { try { return Math.min(...(await caches.keys()).map(k => +(/^jgcard-(\d+)$/.exec(k) || [])[1]).filter(Boolean)); } catch(e){ return 0; } };
 async function askNo(){ const n = await savedNo(); if ($('verNo')) $('verNo').textContent = n > 0 && n < Infinity ? n : '없음'; }
@@ -182,8 +182,8 @@ async function checkNew(b){
 if (SW){
   // 창이 열려 있어 미뤘다면 그 창을 닫을 때 바로 다시 엶
   $('pop').addEventListener('close', () => { if (stale && idle()) reopen($('title').hidden ? tab : ''); });
-  // 넘겨받았다는 신호는 옛 저장본을 지우기 전에 옴. 다 지워 자리를 잡은 뒤에 몇 번째 판인지 봄
-  SW.addEventListener('controllerchange', () => { const w = SW.controller; if (!w || w.state === 'activated') return newRuled(); w.addEventListener('statechange', () => { if (w.state === 'activated') newRuled(); }); });
+  // 넘겨받았다는 신호는 옛 저장본을 지우기 전에 옴. 다 지워 자리를 잡은 뒤에 몇 번째 판인지 봄. 넘겨받으면 미리 불러 둔 아이콘을 브라우저가 버리므로 다시 불러 둠
+  SW.addEventListener('controllerchange', () => { icoWarm(); const w = SW.controller; if (!w || w.state === 'activated') return newRuled(); w.addEventListener('statechange', () => { if (w.state === 'activated') newRuled(); }); });
   newRuled(); setTimeout(lookNew, 4000);
   SW.addEventListener('message', e => { if (e.data === 'jgcard?') e.ports[0]?.postMessage(BUILD); }); SW.startMessages?.();   // 새 서비스 워커가 옛 화면을 가려낼 때 물어봄
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 6e5) lookNew(); });
@@ -192,3 +192,4 @@ if (SW){
 firstPick();
 const back = JSON.parse(tabMem.get('jgBack') || 'null'); tabMem.set('jgBack', null); if (back){ sub = back[1]; toast('새 버전으로 바꿨어요'); }
 S && S.open ? route() : back?.[0] ? hub(back[0]) : title();
+icoWarm();
