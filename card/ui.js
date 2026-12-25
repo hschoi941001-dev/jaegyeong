@@ -12,7 +12,11 @@ boot(store.get('meta', null));
 let kept = null; { const was = S; if (S) S = E.fixRun(S); if (was && !S && STAGES[was.stage] && !G.ready(chOf(was.stage))) kept = was; }
 const save = () => { if (S) kept = null; store.set('run2', S || kept); store.set('prog', prog); store.set('meta', G.M); };
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const gi = (n, c = '') => `<svg class="gi ${c}" viewBox="0 0 64 64" aria-hidden="true"><use href="icons.svg#${n}"/></svg>`;
+/* 그림 묶음 둘은 처음 한 번만 읽어 문서 안에 넣어 둠. 파일을 바로 가리키면 다시 그릴 때마다 새로 풀어서 한순간 비어 보임. 못 읽었을 때만 파일을 가리킴 */
+let icoFile = false;
+const icons = Promise.all(['icons.svg','icons2.svg'].map(f => fetch(f).then(r => r.ok ? r.text() : Promise.reject(new Error(f))))).then(l => { const d = document.createElement('div'); d.hidden = true; d.innerHTML = l.join(''); document.body.append(d); }).catch(() => { icoFile = true; });
+const gi = (n, c = '') => `<svg class="gi ${c}" viewBox="0 0 64 64" aria-hidden="true"><use href="${icoFile ? 'icons.svg' : ''}#${n}"/></svg>`;
+const eu = (n, c = '') => `<svg class="gi ${c}" viewBox="0 0 64 64" aria-hidden="true"><use href="${icoFile ? 'icons2.svg' : ''}#${n}"/></svg>`;   // 효과와 화면 단추 그림
 const fmt = n => Number(n).toLocaleString('ko-KR', {maximumFractionDigits:6});
 const CIRC = ['①','②','③','④'], SLIP = {atk:'공격', def:'방어', skill:'보조'};
 const gtag = g => `<span class="g g${g}">${GRADE[g]}</span>`;
@@ -43,6 +47,7 @@ const sfx = {
   hit(){ tone(150, .2, 'sine', .4, .3); thud(.2, .5, 2600); buzz(30); }, crit(){ tone(110, .45, 'sine', .55, .3); thud(.4, .8, 3800); tone(1250, .5, 'triangle', .1, .7, .03); buzz([40, 30, 90]); },
   block(){ tone(520, .22, 'triangle', .2, .6); thud(.12, .3, 5200); buzz(20); }, die(){ tone(90, .7, 'sawtooth', .2, .35); thud(.7, .6, 900, .05); buzz([60, 40, 120]); },
   hurt(){ tone(95, .3, 'sawtooth', .2, .5); thud(.25, .6, 1500); buzz(80); }, card(){ tone(620, .05, 'triangle', .07, .8); },
+  door(){ thud(.34, .34, 700); tone(74, .32, 'sawtooth', .05, .7); thud(.1, .5, 1700, .27); buzz(14); }, ding(){ tone(1318, .7, 'sine', .12, 1); tone(1976, .5, 'sine', .05, 1, .01); },
   win(){ [523, 659, 784].forEach((f, i) => tone(f, .24, 'triangle', .16, 1, i * .11)); }
 };
 function buzz(p){ if (navigator.vibrate) try { navigator.vibrate(p); } catch(e){} }
@@ -63,24 +68,57 @@ function effLong(c){
   if (d.burn) a.push(`상각: 턴마다 피해를 주고 1씩 감소`); if (d.cut) a.push(`경감: 적의 다음 공격 감소`);
   return a.join(', ');
 }
-function slipIn(c){
-  const d = CARDS[c.c], q = c.q && QS[c.q];
-  if (c.curse) return `<span class="s-top"><span class="s-cost">0</span><span>저주${q ? ' · ' + qtype(q) : ''}</span></span><span class="s-name">${d.name}</span><span class="s-eff">풀면 사라짐</span>`;
-  const cost = S?.fight && c.q ? E.cost(S, c) : d.cost;                // 할인된 기력은 금색 바탕
-  return `<span class="s-top"><span class="s-cost${cost < d.cost ? ' cut' : ''}">${cost}</span><span>${q ? qtype(q) : SLIP[d.slip]}</span></span><span class="s-name">${d.name}${c.up ? '<em>+</em>' : ''}</span>${c.fix ? '<span class="s-old">틀렸던 문제</span>' : ''}<span class="s-eff">${effText(c).slice(0, 2).map(t => `<span>${t}</span>`).join('')}</span><span class="s-g">${GRADE[d.g]}${starOf(c.c) ? ' ' + '★'.repeat(starOf(c.c)) : ''}</span>`;
+/* 카드 앞면의 효과는 그림과 숫자만. 뜻은 effText, effLong이 글로 알려 줌 */
+function effIcons(c){
+  const d = CARDS[c.c], k = (c.up ? 1.3 : 1) * (1 + .1 * starOf(c.c)), r = n => Math.round(n * k), a = [];
+  if (d.dmg || c.fix) a.push([d.all ? 'e-all' : d.pierce ? 'e-pierce' : 'e-atk', r((d.dmg || 0) + (c.fix ? 6 : 0)) + (d.times ? `<small>×${d.times}</small>` : '')]);
+  if (d.block) a.push(['e-def', r(d.block)]); if (d.burn) a.push(['e-burn', r(d.burn)]); if (d.cut) a.push(['e-cut', r(d.cut)]); if (d.heal) a.push(['e-heal', r(d.heal)]);
+  if (d.energy) a.push(['e-energy', d.energy]); if (d.draw) a.push(['e-draw', d.draw]); if (d.charge) a.push(['e-charge', d.charge]);
+  if (d.over) a.push(['e-over', '+' + d.over]); if (d.finish) a.push(['e-finish', '+' + d.finish]); if (d.grudge) a.push(['e-grudge', '+' + d.grudge]);
+  return a;
 }
+function slipIn(c, rate = 0){
+  const d = CARDS[c.c], q = c.q && QS[c.q], cost = c.curse ? 0 : S?.fight && c.q ? E.cost(S, c) : d.cost, len = d.name.replace(/[\u200b\u2060·\s]/g, '').length, e = c.curse ? [] : effIcons(c);
+  return `<span class="s-art" style="background-image:url(ui/cards/${c.c}.webp)"></span><span class="s-cost${cost < d.cost ? ' cut' : ''}">${cost}</span><span class="s-type">${q ? qtype(q).split(' ')[0] : c.curse ? '저주' : SLIP[d.slip]}</span>${c.fix ? '<span class="s-old">틀렸던 문제</span>' : ''}${rate ? `<span class="s-rate${rate > 1 ? ' up' : ''}">${pct(rate)}</span>` : ''}<span class="s-name${len > 6 ? ' l' : len > 4 ? ' m' : ''}"><span>${d.name}${c.up ? '<em>+</em>' : ''}</span></span><span class="s-eff${e.length > 2 ? ' t' : ''}">${c.curse ? '<span>풀면 사라짐</span>' : e.slice(0, 4).map(([n, t]) => `<span>${eu(n)}${t}</span>`).join('')}</span>${!c.curse && starOf(c.c) ? `<span class="s-star">${'<i></i>'.repeat(starOf(c.c))}</span>` : ''}<i class="s-gem"></i>`;
+}
+const slipSay = c => c.curse ? `저주, ${CARDS[c.c].name}` : `${CARDS[c.c].name}, 기력 ${S?.fight && c.q ? E.cost(S, c) : CARDS[c.c].cost}, ${effText(c).join(', ')}, ${GRADE[CARDS[c.c].g]}`;
 const slipCls = c => `slip ${c.curse ? 'curse' : CARDS[c.c].slip} r${c.curse ? 0 : CARDS[c.c].g}`;
 const SCREENS = ['title','hub','map','battle','room','over'];
-function show(id){ SCREENS.forEach(x => $(x).hidden = x !== id); window.scrollTo(0, 0); }
+// 화면이 바뀌면 어둠에서 짧게 떠오름
+const appear = el => calm() || el.animate([{opacity:0}, {opacity:1}], {duration:200, easing:'ease-out'});
+function show(id){ const was = SCREENS.find(x => !$(x).hidden); SCREENS.forEach(x => $(x).hidden = x !== id); if (was && was !== id) appear($(id)); if (id !== 'title') $('title').innerHTML = ''; window.scrollTo(0, 0); }
 
 /* 전투. V는 화면에 보이는 적들. 전투 상태의 사본이라 연출 도중에는 일어난 일을 하나씩 반영하고, 끝나면 battle()이 다시 맞춤 */
 let V = [], vAt = 0;
-const solo = () => V.length < 2, foeOf = i => FOES[V[i].id], stageMid = up => ({x:$('foe').clientWidth * .4, y:$('foe').clientHeight * (up || .5)});
+const solo = () => V.length < 2, foeOf = i => FOES[V[i].id], stageMid = up => ({x:$('foe').clientWidth * .42, y:$('foe').clientHeight * (up || .52)});
 function toBattle(){
   show('battle'); sel = -1; who = null; busy = false; Scene.quiet(); Scene.party(S.party); battle(); if (S.open) return ask();
-  if (G.M.seenStory.includes('tip')) return opening();
-  G.M.seenStory.push('tip'); save(); $('pop').addEventListener('close', opening, {once:true});
-  pop('첫 전투', `<ol class="tips"><li><b>카드를 고르면 문제가 나와요.</b> 맞히면 카드가 발동하고, 틀리면 불발이에요.</li><li><b>누가 풀지 고를 수 있어요.</b> 특기에 맞는 사람이 저절로 골라져요. 얼굴을 누르면 바꿀 수 있어요. 한 턴에 두 번 나서면 지쳐서 위력이 25% 줄어요.</li><li><b>적의 머리 위에 다음 행동이 보여요.</b> 칼 옆의 숫자가 받을 피해예요. 공격이 오면 방어 카드부터 쓰세요.</li><li><b>적이 여럿이면 눌러서 골라요.</b> 발밑에 금색 고리가 있는 적이 카드에 맞아요.</li><li><b>틀리면 저주 카드가 와요.</b> 쥐고 턴을 넘기면 체력이 2 줄어요. 같은 단원 문제를 맞히면 사라져요.</li></ol>`, '시작하기', () => {});
+  coachDue(opening) || opening();
+}
+/* 처음 겪는 것마다 한 번씩, 실제 화면을 비추며 알려 줌. 아무 데나 누르면 다음으로 */
+const COACH = {
+  tip:[['#hand', '카드를 고르면 문제가 나와요. 맞히면 카드가 발동하고, 틀리면 불발이에요.'], ['#team', '문제를 풀 동료예요. 특기에 맞는 동료가 자동으로 선택돼요. 얼굴을 누르면 바꿀 수 있어요.'], ['.foe-t[aria-pressed=true] .f-top', '적의 다음 행동이에요. 칼 옆 숫자는 받을 피해예요. 적이 공격하려 하면 방어 카드부터 쓰세요.'], ['#energy', '이번 턴에 쓸 수 있는 기력이에요. 다 쓰면 턴을 넘기세요.']],
+  many:[['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', '적이 여럿이면 눌러서 고르세요. 금색 고리가 있는 적이 카드에 맞아요.']],
+  curse:[['#hand .slip.curse', '틀리면 저주 카드가 생겨요. 들고 턴을 넘기면 체력이 2 줄어요. 같은 단원 문제를 맞히면 사라져요.']],
+  tired:[['.mem.tired', '한 턴에 두 번 나서면 지쳐서 위력이 25% 줄어요. 다음 턴에 회복돼요.']]
+};
+function coachDue(then = () => {}){
+  const l = G.M.seenStory, got = k => l.includes(k === 'tip' ? k : 'tip-' + k), all = Object.keys(COACH); if (!S?.fight || S.open || $('battle').hidden || !$('sheet').hidden) return false;
+  if (got('tip') && !l.includes('tip-2')) all.slice(1).forEach(k => got(k) || l.push('tip-' + k)); if (!l.includes('tip-2')) l.push('tip-2');      // 전에 하던 사람에게는 다시 알리지 않음
+  const now = all.filter(k => !got(k) && (k === 'tip' || k === 'many' && !solo() || k === 'curse' && $('hand').querySelector('.slip.curse') || k === 'tired' && $('team').querySelector('.tired'))); if (!now.length) return false;
+  now.forEach(k => l.push(k === 'tip' ? k : 'tip-' + k)); save(); coach(now.flatMap(k => COACH[k]), then); return true;
+}
+async function coach(l, then){
+  const d = $('coach'); let i = 0; $('app').inert = true; await Promise.race([wait(1200), Promise.all([...$('hand').children].flatMap(b => b.getAnimations()).map(a => a.finished.catch(() => {})))]); d.hidden = false;   // 날아오는 카드가 멈춘 뒤에 비춤
+  d.innerHTML = `<i class="c-hole"></i><div class="c-box"><span class="medal on"><span class="face f-npc"></span></span><p aria-live="polite"></p><small></small></div><button type="button" class="c-go" aria-label="다음"></button>${l.length > 1 ? '<button type="button" class="c-skip">건너뛰기</button>' : ''}`;
+  const hole = d.querySelector('.c-hole'), box = d.querySelector('.c-box'), end = () => { d.hidden = true; d.innerHTML = ''; $('app').inert = false; removeEventListener('resize', draw); then(); };
+  function draw(){
+    const R = [...document.querySelectorAll(l[i][0])].map(e => e.getBoundingClientRect()).filter(r => r.width), H = innerHeight, W = innerWidth, edge = (f, k) => Math.round(f(...R.map(r => r[k]))), x0 = Math.max(4, edge(Math.min, 'left') - 6), y0 = Math.max(4, edge(Math.min, 'top') - 6), x1 = Math.min(W - 4, edge(Math.max, 'right') + 6), y1 = Math.min(H - 4, edge(Math.max, 'bottom') + 6);
+    if (!R.length) return next(); hole.style.cssText = `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`; const up = y0 > H - y1; box.style.cssText = up ? `bottom:${H - y0 + 16}px` : `top:${y1 + 16}px`; box.classList.toggle('up', up); box.style.setProperty('--tail', Math.max(34, Math.min(box.offsetWidth - 34, (x0 + x1) / 2 - box.offsetLeft)) + 'px');
+    box.querySelector('p').textContent = l[i][1]; box.querySelector('small').textContent = l.length > 1 ? `${i + 1} / ${l.length}` : ''; box.classList.remove('new'); void box.offsetWidth; box.classList.add('new');
+  }
+  const next = () => ++i < l.length ? draw() : end();
+  addEventListener('resize', draw); d.querySelector('.c-go').onclick = () => { sfx.card(); next(); }; d.querySelector('.c-skip')?.addEventListener('click', end); draw(); d.querySelector('.c-go')?.focus({preventScroll:true});   // 비출 것이 그새 사라졌으면 draw가 이미 닫음
 }
 /* 말풍선과 소개 띠. 대사는 story.js의 BARK, FOE_LINE. 없으면 아무것도 하지 않음 */
 const pickOne = l => l[Math.random() * l.length | 0];
@@ -95,11 +133,11 @@ function opening(){ const F = S?.fight; if (!F || $('battle').hidden || introduc
 
 function battle(){
   const F = S.fight, st = STAGES[S.stage]; V = F.foes.map(f => ({...f})); vAt = F.at; V.forEach((f, i) => { f.mv = f.ehp > 0 ? E.intent(S, i) : null; });
-  $('where').textContent = `${st.short}${F.kind === 'boss' ? '' : ` ${S.pos[0] + 1}/8칸`} · ${NODE[F.kind]} · ${F.turn}턴`; paintSound(); paint(F, S.hp); team(); tray(); hand();
+  $('where').innerHTML = `<span>${st.short}</span>${F.kind === 'boss' ? '' : `<span class="pips" role="img" aria-label="8칸 가운데 ${S.pos[0] + 1}칸">${Array.from({length:8}, (_, i) => `<i class="${i < S.pos[0] ? 'on' : i === S.pos[0] ? 'now' : ''}"></i>`).join('')}</span>`}<span class="turn">${F.kind === 'battle' ? '' : NODE[F.kind] + ' '}${F.turn}턴</span>`; paintSound(); paint(F, S.hp); team(); tray(); hand();
   Scene.back(st.bg || 'bg'); Scene.foes(V.map(f => ({id:f.id, out:!(f.ehp > 0)})), vAt); foeRow(); info();                 // 아래쪽 높이가 정해진 뒤에 무대를 채움
 }
 /* 적마다 머리 위에 다음 행동, 발밑에 상태와 체력. 누르면 그 적을 고름 */
-const redo = (e, h) => { if (e.shown !== h) e.innerHTML = e.shown = h; };      // 바뀐 것만 다시 그림. 그림(icons.svg)을 새로 넣으면 한순간 비어 보임
+const redo = (e, h) => { if (e.shown !== h) e.innerHTML = e.shown = h; };      // 바뀐 것만 다시 그림. 누르고 있던 단추와 움직임이 끊기지 않게
 function chips(e, l){
   l.forEach(([n, t = '', c = ''], i) => { let x = e.children[i]; if (x?.dataset.n !== n){ const y = document.createElement('span'); y.dataset.n = n; y.innerHTML = gi(n) + '<b></b>'; x ? x.replaceWith(y) : e.append(y); x = y; } x.className = c; x.lastChild.textContent = t; });
   while (e.children.length > l.length) e.lastElementChild.remove();
@@ -110,8 +148,8 @@ function nextTag(m){
 }
 const foeState = f => [f.eblock && ['i-guard', f.eblock, `방어 ${f.eblock}`], f.burn && ['n-rest', f.burn, `상각 ${f.burn}`], f.str && ['i-grow', f.str, `공격력 ${f.str} 증가`], f.mark && ['w-guard', pct(f.mark), `받는 피해 ${pct(f.mark)} 증가`]].filter(Boolean);
 const foeTitle = i => { const n = V.filter(f => f.id === V[i].id).length; return foeOf(i).name + (n > 1 ? ` ${V.slice(0, i + 1).filter(f => f.id === V[i].id).length}` : ''); };   // 같은 적이 둘이면 번호를 붙임
-function foeRow(){ if ($('foes').querySelectorAll('.foe-t').length !== V.length) $('foes').innerHTML = V.map((f, i) => `<button type="button" class="foe-t" data-foe="${i}"><span class="f-next"></span><span class="f-low"><span class="chips"></span><span class="bar foe-bar"><i></i><b></b></span></span></button>`).join('') + '<h1 class="foe-name" id="foeName"></h1>'; foeDraw(); foeSeat(); }
-function foeSeat(){ const B = Scene.box(); [...$('foes').querySelectorAll('.foe-t')].forEach((b, i) => { if (B[i]) b.style.cssText = `left:${B[i].l}px;width:${B[i].w}px;--head:${B[i].head}px`; }); foeTags(); foeLabel(); }
+function foeRow(){ if ($('foes').querySelectorAll('.foe-t').length !== V.length) $('foes').innerHTML = V.map((f, i) => `<button type="button" class="foe-t" data-foe="${i}"><span class="f-top"><span class="f-next"></span><span class="bar foe-bar"><i></i><b></b></span><span class="chips"></span></span></button>`).join('') + '<h1 class="foe-name" id="foeName"></h1>'; foeDraw(); foeSeat(); }
+function foeSeat(){ const B = Scene.box(); [...$('foes').querySelectorAll('.foe-t')].forEach((b, i) => { if (B[i]) b.style.cssText = `left:${B[i].l}px;width:${B[i].w}px;--head:${B[i].head}px;--base:${B[i].base}px;--bw:${Math.round(solo() ? 128 : Math.max(60, Math.min(100, B[i].w - 5)))}px`; }); foeTags(); foeLabel(); }
 // 머리 위 이름표 자리. 서로 4px 넘게 떨어지면서 제 머리 위에서 가장 덜 움직이는 자리를 찾음. 얼굴 쪽으로 내려오는 것은 두 배로 침
 function foeTags(){
   const W = $('foe').clientWidth, H = $('foe').clientHeight, B = Scene.box(), G = 4; let best = 1e9, seat = [];
@@ -135,82 +173,108 @@ function foeDraw(){
   }
   foeTags(); $('foeName').hidden = !(V[vAt]?.ehp > 0);
 }
-function foeLabel(){                                                     // 이름은 고른 적만. 화면 밖으로 나가지 않게 당기고, 왼쪽의 기록은 이름 앞까지만
+function foeLabel(){                                                     // 이름은 고른 적의 발밑에. 화면 밖으로 나가지 않게 당김
   const n = $('foeName'), f = V[vAt], x = f && FOES[f.id], b = Scene.box()[vAt]; if (!n || !b) return; n.innerHTML = `${x.name}${x.boss ? '<small>우두머리</small>' : x.elite ? '<small>정예</small>' : ''}`;
-  const W = $('foe').clientWidth, w = n.offsetWidth; const l = Math.max(6, Math.min(W - 6 - w, b.l + b.w / 2 - w / 2)); n.style.left = l + 'px'; $('foe').style.setProperty('--free', Math.min(Scene.box()[0].l, l) + 'px');
+  const W = $('foe').clientWidth, w = n.offsetWidth; n.style.left = Math.max(6, Math.min(W - 6 - w, b.l + b.w / 2 - w / 2)) + 'px'; n.style.setProperty('--name', b.base + 'px');
 }
 $('foes').onclick = e => {
   const b = e.target.closest('[data-foe]'); if (!b || busy) return; const i = +b.dataset.foe; if (i === S.fight.at){ if (sel < 0) foeTip(i); return; }
   E.aim(S, i); vAt = S.fight.at; save(); sfx.card(); introOff(); Scene.aim(vAt); foeDraw(); foeLabel(); team(); info();
 };
 function foeTip(i){
-  const f = V[i], x = foeOf(i), st = foeState(f).map(s => s[2]), line = (n, l) => l.length ? `<li><b>${n}</b><br>${l.join(', ')}</li>` : '';
-  pop(x.name, `<ul class="plain-l">${line('다음 행동', moveWords(f.mv))}${line('체력', [`${f.ehp} / ${f.emax}`])}${line('상태', st)}${line('성질', foeWords(f.id))}</ul><p class="lore">${x.lore}</p>`);
+  const f = V[i], x = foeOf(i), st = foeState(f), row = (g, n, l) => l.length ? `<li>${anyIcon(g)}<span><b>${n}</b><br>${l.join(', ')}</span></li>` : '';
+  lowPop(x.name, `<div class="ha-pic"><img src="img/${artOf(f.id)}-idle.webp" alt=""><span class="bar" role="img" aria-label="체력 ${f.ehp} / ${f.emax}"><i style="transform:scaleX(${f.ehp / f.emax})"></i><b>${f.ehp} / ${f.emax}</b></span></div><ul class="rows">${row(nextTag(f.mv)[0]?.[0] || 'n-battle', '다음 행동', moveWords(f.mv))}${row(st[0]?.[0], '상태', st.map(s => s[2]))}${row('u-info', '성질', foeWords(f.id))}</ul><p class="lore">${x.lore}</p>`);
 }
 function paint(F, hp, block = F.block){
-  $('meFill').style.transform = `scaleX(${hp / S.maxhp})`; $('meHp').textContent = `체력 ${hp} / ${S.maxhp}`;
-  $('guard').innerHTML = `${ic('def')} ${block}`; $('guard').setAttribute('aria-label', `방어 ${block}`);
-  $('energy').innerHTML = `기력 ${Array.from({length:Math.max(ENERGY, F.energy)}, (_, i) => `<i class="${i < F.energy ? 'on' : ''}"></i>`).join('')}`; $('energy').setAttribute('aria-label', `기력 ${F.energy}`);
-  $('streak').textContent = S.streak > 1 ? `${S.streak}연속` : '';
+  $('meFill').style.transform = `scaleX(${hp / S.maxhp})`; $('meHp').textContent = `${hp} / ${S.maxhp}`; $('me').setAttribute('aria-label', `체력 ${hp} / ${S.maxhp}`); $('battle').classList.toggle('dying', hp <= S.maxhp * .25);
+  $('guard').classList.toggle('none', !block); if (block) $('guard').innerHTML = `${eu('e-def')}<b>${block}</b>`; $('guard').setAttribute('aria-label', `방어 ${block}`);
+  $('energy').innerHTML = `<b>${F.energy}<small>/${ENERGY}</small></b>`; $('energy').classList.toggle('out', !F.energy); $('energy').setAttribute('aria-label', `기력 ${F.energy}`);
+  $('streak').innerHTML = S.streak > 1 ? `${eu('e-burn')}${S.streak}연속` : '';
 }
 let logT = 0;
 function logLine(t){ clearTimeout(logT); $('log').innerHTML = t.split(/(?<=[,.]) /).map(x => `<span>${esc(x)}</span>`).join(' '); $('log').classList.remove('old'); if (t) logT = setTimeout(() => $('log').classList.add('old'), 5200); }
 const face = h => { const a = artOf(h); return `<span class="face f-${a}" style="background-image:url(img/${a}-idle.webp)"></span>`; };
-// 카드를 고르지 않았을 때 이름 아래에 적는 말
+// 얼굴 아래에 적는 말. 쌓이는 특성이 있으면 이름 대신 그 값
 function memNote(h, F, q, tired){
-  const k = q.kits[h]; if (tired) return '지침'; if (h === 'foreman' && F.psi >= 1) return `압력 ${Math.round(F.psi)}`; if (h === 'rookie' && S.grow) return `위력 +${pct(E.growth(S, k))}`;
+  const k = q.kits[h]; if (tired) return '지침'; if (h === 'foreman' && F.psi >= 1) return `압력 ${Math.round(F.psi)}`; if (h === 'rookie' && S.grow) return `+${pct(E.growth(S, k))}`;
   if (h === 'changer' && F.fix) return `고정 ${F.fix}장`; if (h === 'guard' && F.tail?.at === F.at && F.tail.n){ const s = k.sk.includes('gua3a'); return `피해 +${Math.min(s ? 20 : 12, F.tail.n * (s ? 5 : 3))}`; }
-  const r = HEROES[h].role; return r.length > 5 ? r.split(' ').pop() : r;            // 긴 역할 이름은 끝 낱말만
+  return HEROES[h].name.split(' ').pop();
 }
 function team(){
   const F = S.fight, q = E.squad(S), c = F.hand[sel], at = $('team').contains(document.activeElement) && document.activeElement.dataset;
-  $('team').innerHTML = S.party.map(h => { const need = q.kits[h].need, n = F.ch[h] || 0, on = n >= need, tired = E.tired(S, h, q), fit = c && E.matches(S, h, c);
-    return `<div class="mem${who === h && c ? ' on' : ''}${tired ? ' tired' : ''}"><button type="button" class="m-pick" data-h="${h}" aria-pressed="${who === h && !!c}">${face(h)}<span class="m-t"><b>${HEROES[h].name.split(' ').pop()}</b><small>${c ? `${fit ? '특기' : '위력'} ${Math.round(E.power(S, h, c, q) * 100)}%` : memNote(h, F, q, tired)}</small></span></button>
-      <button type="button" class="m-skill${on ? ' ready' : ''}" data-s="${h}" ${on ? '' : 'disabled'} aria-label="${HEROES[h].act.name}, 충전 ${n}/${need}"><i style="--p:${n / need}"></i><span>${on ? HEROES[h].act.name : `기술 ${n}/${need}`}</span></button></div>`; }).join('');
+  $('team').innerHTML = S.party.map(h => { const need = q.kits[h].need, n = F.ch[h] || 0, on = n >= need, tired = E.tired(S, h, q), fit = c && !c.curse && E.matches(S, h, c), p = c && Math.round(E.power(S, h, c, q) * 100), nm = HEROES[h].name;
+    return `<div class="mem${who === h && c ? ' on' : ''}${tired ? ' tired' : ''}"><button type="button" class="m-pick" data-h="${h}" style="--p:${Math.min(1, n / need)}" aria-pressed="${who === h && !!c}" aria-label="${nm}${c ? `, ${fit ? '특기, ' : ''}위력 ${p}%` : ''}${tired ? ', 지침' : ''}, 기술 충전 ${n}/${need}">${face(h)}</button>${c ? `<span class="m-pct${fit ? ' fit' : ''}">${p}%</span>` : ''}<span class="m-t">${memNote(h, F, q, tired)}</span>
+      <button type="button" class="m-skill${on ? ' ready' : ''}" data-s="${h}" ${on ? '' : 'disabled'} aria-label="${HEROES[h].act.name}, 충전 ${n}/${need}">${HEROES[h].act.name}</button></div>`; }).join('');
   if (at) $('team').querySelector(at.h ? `[data-h=${at.h}]` : `[data-s=${at.s}]`)?.focus({preventScroll:true});   // 다시 그려도 키보드 초점 유지
 }
 function tray(){
   redo($('tray'), `<div class="t-items">${S.items.map((i, k) => `<button type="button" data-item="${k}" aria-label="${SUPPLY[i].name}: ${SUPPLY[i].text}">${gi('c-' + i)}</button>`).join('')}</div><button type="button" class="t-relics" data-relics aria-label="유물 ${S.relics.length}개 보기">${S.relics.slice(-7).map(r => gi('r-' + r)).join('')}</button>`);
   $('tray').hidden = !S.items.length && !S.relics.length;
 }
+/* 손패. 카드마다 요소 하나를 계속 쓰고 자리만 옮김. 새로 뽑은 카드만 날아 들어옴 */
+const held = new WeakMap();
 function hand(){
-  const H = S.fight.hand, n = H.length, w = Math.min(520, innerWidth) - 32, cw = 98, gap = n > 1 ? Math.min(cw + 8, (w - cw) / (n - 1)) : 0, x = i => (i - (n - 1) / 2) * gap - cw / 2, q = S.party.includes('changer') && E.squad(S), tight = n > 1 && gap < 74;   // 카드가 많이 겹치면 보이는 너비 안에서 줄을 바꿈
-  const tag = (c, i) => { if (!q || c.curse) return ''; const r = E.rate(S, c, q); return `<span class="rate${r > 1 ? ' up' : ''}" style="--x:${x(i)}px">${gap < 62 && n > 1 ? '' : '환율 '}${pct(r)}</span>`; };   // 환전상이 있으면 카드마다 이번 환율
-  $('hand').innerHTML = H.map((c, i) => `<button type="button" class="${slipCls(c)}${i === sel ? ' sel' : ''}${E.canPlay(S, i) ? '' : ' no'}${dealt ? '' : ' deal'}${tight && i < n - 1 ? ' cov' : ''}" style="--i:${i};--x:${x(i)}px" data-i="${i}" aria-pressed="${i === sel}">${slipIn(c)}</button>${tag(c, i)}`).join('');
-  $('hand').style.setProperty('--see', gap + 'px'); $('hand').querySelectorAll('.cov').forEach(b => { for (const c of ['full', 'over']) if (b.scrollHeight > b.clientHeight + 1) b.classList.add(c); }); dealt = true; info();
+  const H = S.fight.hand, box = $('hand'), q = S.party.includes('changer') && E.squad(S); let fresh = 0; box.classList.remove('away');
+  const L = H.map((c, i) => {
+    let b = held.get(c); const rate = q && !c.curse ? E.rate(S, c, q) : 0, cls = `${slipCls(c)}${E.canPlay(S, i) ? '' : ' no'}`;
+    if (!b?.isConnected || b.classList.contains('gone')){ b = document.createElement('button'); b.type = 'button'; held.set(c, b); b.style.setProperty('--i', fresh++); b.fresh = 1; }
+    redo(b, slipIn(c, rate)); b.className = cls + (b.fresh ? ' deal' : ''); b.dataset.i = i; b.setAttribute('aria-label', slipSay(c)); if (b.fresh){ b.fresh = 0; setTimeout(() => b.classList.remove('deal'), 900); } return b;
+  });
+  [...box.children].forEach(x => L.includes(x) || x.classList.contains('gone') || x.remove()); L.forEach((b, i) => { if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null); }); dealt = true; fan(); info();
 }
+// 손패 놓기: 네 장까지는 효과 숫자가 가려지지 않게 폭을 맞추고, 더 많으면 조금씩 겹침
+function fan(){
+  const l = [...$('hand').querySelectorAll('.slip:not(.gone)')], n = l.length, cs = getComputedStyle($('battle')), cw = parseFloat(cs.getPropertyValue('--cw')) || 104, k = +cs.getPropertyValue('--pop') || 1.5, W = $('battle').clientWidth, turn = Math.min(3, 8 / n), lean = cw * 1.2 * Math.sin((n - 1) / 2 * turn * Math.PI / 180);
+  const w = Math.max(Math.min(cw, 72), Math.min(cw, (W - 8 - lean * 2 + 5 * (n - 1)) / n)), side = W / 2 - w / 2 - lean - 4, gap = n > 1 ? Math.min(w * .97, side * 2 / (n - 1)) : 0, edge = W / 2 - cw * k / 2 - 5, push = (cw * k - w) * .45;
+  l.forEach((b, i) => {
+    const t = i - (n - 1) / 2, on = i === sel, put = {x:on ? Math.max(-edge, Math.min(edge, t * gap)) : Math.max(-side, Math.min(side, t * gap + (sel < 0 ? 0 : Math.sign(i - sel) * push))), y:on ? 0 : Math.abs(t) ** 1.7 * w * .021 + (sel < 0 ? 0 : cw * .1), r:on ? 0 : t * turn, k:on ? k : (w / cw).toFixed(3)};
+    b.style.setProperty('--x', put.x.toFixed(1) + 'px'); b.style.setProperty('--y', put.y.toFixed(1) + 'px'); b.style.setProperty('--r', put.r.toFixed(2) + 'deg'); b.style.setProperty('--k', put.k); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
+  });
+}
+const stow = () => { const l = [...$('hand').children]; l.forEach(b => b.classList.add('gone')); $('hand').classList.add('away'); setTimeout(() => l.forEach(b => b.remove()), 260); $('solve').hidden = true; $('end').hidden = false; $('end').disabled = true; $('end').classList.remove('primary'); };   // 남은 카드를 거둠
 function info(){
-  const F = S.fight, c = F.hand[sel], any = F.hand.some((_, i) => E.canPlay(S, i)), f = V[vAt], w = E.weak(S);
-  $('solve').disabled = !c || !E.canPlay(S, sel); $('solve').textContent = c && who ? `${ro(HEROES[who].name)} 풀기` : '풀기'; $('hand').classList.toggle('rated', who === 'changer' && !!c);
-  $('end').classList.toggle('primary', !any); $('solve').classList.toggle('primary', any); Scene.aimAll(!!c && !c.curse && !!CARDS[c.c].all);
+  const F = S.fight, c = F.hand[sel], any = F.hand.some((_, i) => E.canPlay(S, i)), w = E.weak(S); if (c) $('log').classList.add('old');
+  $('solve').hidden = !c; $('end').hidden = !!c; $('solve').disabled = !c || !E.canPlay(S, sel); $('solve').textContent = '풀기'; $('solve').setAttribute('aria-label', c && who ? `${ro(HEROES[who].name)} 풀기` : '풀기'); $('end').disabled = false;
+  $('end').classList.toggle('primary', !any); Scene.aimAll(!!c && !c.curse && !!CARDS[c.c].all);
   const buff = [F.next && `다음 공격 카드 위력 ${F.next}배`, F.red && `다음 공격 카드 피해 ${F.red} 증가`, F.free && '다음 카드는 기력이 들지 않음', F.fit && `다음 카드의 기력 1 감소, 위력 ${pct(F.fit)} 증가`, F.tn?.share && `이번 턴 위력 ${pct(F.tn.share)} 증가`, F.tn?.soup && '이번 턴에 아무도 지치지 않음', F.hint && '다음 문제에 힌트', F.rush && '다음 정답의 위력 40% 증가', F.cut && `적의 다음 공격 ${F.cut} 감소`, w && `적의 다음 공격 ${pct(w)} 감소`].filter(Boolean).join(', ');
-  if (!c) $('info').innerHTML = (any ? '쓸 카드를 고르세요.' : '기력을 다 썼어요. 턴을 넘기세요.') + (buff ? ` <b>${buff}</b>` : '') + (f?.mv && !buff ? `<br>${foeOf(vAt).name}의 다음 행동: ${moveWords(f.mv).join(', ')}` : '');
-  else if (c.curse) $('info').innerHTML = `<b>저주, ${CARDS[c.c].name}</b><br>맞히면 사라지고 체력 4 회복. 쥐고 턴을 넘기면 체력 2 감소.`;
-  else $('info').innerHTML = `<b>${CARDS[c.c].name}</b> ${gtag(CARDS[c.c].g)}${E.canPlay(S, sel) ? '' : ' 기력 부족'}<br>${effLong(c)}${S.party.includes('changer') ? `, 환율 ${pct(E.rate(S, c))}` : ''}`;
+  redo($('info'), !c ? buff : c.curse ? `<b>저주</b> 맞히면 사라지고 체력 4 회복. 들고 턴을 넘기면 체력 2 감소.` : `${E.canPlay(S, sel) ? '' : '<b>기력 부족</b> '}${effLong(c)}`);
 }
+function banner(t, c = ''){ $('foe').querySelector('.banner')?.remove(); const p = document.createElement('p'); p.className = 'banner ' + c; p.setAttribute('aria-hidden', 'true'); p.textContent = t; $('foe').append(p); setTimeout(() => p.remove(), 1060); }
 $('hand').onclick = e => {
   const b = e.target.closest('.slip'); if (!b || busy) return; const i = +b.dataset.i; introOff();
   if (i === sel && E.canPlay(S, i)) return begin();
   sel = i; who = E.best(S, i); sfx.card();
-  $('hand').querySelectorAll('.slip').forEach((x, k) => { x.classList.remove('deal'); x.classList.toggle('sel', k === sel); x.setAttribute('aria-pressed', k === sel); }); team(); info();
+  $('hand').querySelectorAll('.deal').forEach(x => x.classList.remove('deal')); fan(); team(); info();
 };
+$('battle').addEventListener('click', e => { if (sel < 0 || busy || !e.target.closest('.stage, .hand') || e.target.closest('.slip, .foe-t')) return; sel = -1; who = null; fan(); team(); info(); });   // 빈 곳을 누르면 고른 카드를 내려놓음
 $('team').onclick = async e => {
   const b = e.target.closest('button'); if (!b || busy) return;
   if (b.dataset.h){ if (sel < 0) return heroTip(b.dataset.h); who = b.dataset.h; sfx.card(); team(); info(); }
   if (b.dataset.s){ const h = b.dataset.s, ev = E.skill(S, h); if (!ev) return; await cast(h, HEROES[h].act.name, ev); }
 };
+// 전투 중에 보는 동료: 기술과 지금 충전, 칸을 누르면 특성과 스킬 설명
 function heroTip(h){
-  const k = HEROES[h], q = E.squad(S), kit = q.kits[h], line = (n, t) => `<li><b>${n}</b><br>${t}</li>`, group = (t, l) => l.length ? `<h3 class="h">${t}</h3><ul class="plain-l">${l.join('')}</ul>` : '';
-  pop(k.name, `<ul class="plain-l">${line('고유 특성', k.trait)}${line(`기술, ${k.act.name}`, k.act.text)}</ul>${group('스킬', kit.sk.map(id => k.skills.flat().find(x => x.id === id)).map(x => line(x.name, x.text)))}${group('선택 특성', kit.tr.map(t => line(TRAITS[t].name, TRAITS[t].text)))}${group('켜진 조합 특성', q.combo.filter(c => COMBOS[c].of.includes(h)).map(c => line(COMBOS[c].name, COMBOS[c].text)))}`);
+  const k = HEROES[h], q = E.squad(S), kit = q.kits[h], n = S.fight.ch[h] || 0, one = (g, kind, x) => ({i:g, kind, n:x.name, t:x.text}), mug = x => `<span class="medal">${face(x)}</span>`;
+  gridPop(k.name, [{i:mug(h), kind:'', n:'고유 특성', t:k.trait}, ...kit.sk.map(id => k.skills.flat().find(x => x.id === id)).map(x => one(anyIcon(skillPic(x.text)), '스킬', x)), ...kit.tr.map(t => one(traitPic(t), '선택 특성', TRAITS[t])),
+    ...q.combo.filter(c => COMBOS[c].of.includes(h)).map(c => one(mug(COMBOS[c].of.find(x => x !== h)), '조합 특성', COMBOS[c]))], '',
+    `<div class="ha-pic"><img src="img/${artOf(h)}-act.webp" alt=""><h3>${k.act.name}</h3><span class="ha-pips" role="img" aria-label="충전 ${Math.min(n, kit.need)}/${kit.need}칸">${Array.from({length:kit.need}, (_, i) => `<i${i < n ? '' : ' class="no"'}></i>`).join('')}</span></div><p class="ha-t">${k.act.text}</p>`);
 }
+/* 물건을 칸에 늘어놓고, 누른 것만 아래에 설명. l은 [{i 그림, n 이름, g 등급이나 kind 갈래, t 글}]. head가 있으면 그 아래에 놓고 화면 밑에서 올라옴 */
+function gridPop(title, l, none, head = ''){
+  if (!l.length) return pop(title, `<p class="empty">${none}</p>`);
+  const b = (head ? lowPop : pop)(title, `${head}<div class="cells">${l.map((x, i) => `<button type="button" class="cell${x.g ? ` r${x.g}` : ''}" data-cell="${i}" aria-label="${x.n}">${x.i}</button>`).join('')}</div><div class="cell-say" aria-live="polite"></div>`), all = [...b.querySelectorAll('.cell')];
+  const say = k => { const x = l[k]; all.forEach((c, i) => c.setAttribute('aria-pressed', i === k)); b.querySelector('.cell-say').innerHTML = `<h3>${x.n}</h3>${x.kind === undefined ? gtag(x.g) : `<small>${x.kind}</small>`}<p>${x.t}</p>`; };
+  b.querySelector('.cells').onclick = e => { const c = e.target.closest('[data-cell]'); if (c){ sfx.card(); say(+c.dataset.cell); } }; say(0);
+}
+const relicPop = () => gridPop('가진 유물', S.relics.map(r => ({i:gi('r-' + r), n:RELICS[r].name, g:RELICS[r].g, t:RELICS[r].text})), '아직 없어요. 정예, 서류함, 매점에서 얻어요.');
 $('tray').onclick = e => {
   const b = e.target.closest('button'); if (!b || busy) return;
-  if ('relics' in b.dataset) return pop('가진 유물', S.relics.length ? `<ul class="rows">${S.relics.map(r => `<li>${gi('r-' + r)}<span><b>${RELICS[r].name}</b> ${gtag(RELICS[r].g)}<br>${RELICS[r].text}</span></li>`).join('')}</ul>` : '<p>아직 없어요.</p>');
+  if ('relics' in b.dataset) return relicPop();
   const i = +b.dataset.item, it = SUPPLY[S.items[i]];
   pop(it.name, `<div class="big-i">${gi('c-' + S.items[i])}</div><p>${it.text}</p>`, '쓰기', async () => { const ev = E.useItem(S, i); if (ev) await cast(null, it.name, ev); }, '닫기');
 };
 $('solve').onclick = () => begin();
-function paintSound(){ document.querySelectorAll('[data-sound]').forEach(b => { b.innerHTML = ic(snd ? 'snd' : 'mute'); b.setAttribute('aria-label', snd ? '소리 끄기' : '소리 켜기'); }); }
+function paintSound(){ document.querySelectorAll('[data-sound]').forEach(b => { b.innerHTML = eu(snd ? 'u-snd' : 'u-mute'); b.setAttribute('aria-label', snd ? '소리 끄기' : '소리 켜기'); }); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sound]'); if (b){ snd = !snd; store.set('snd', snd); paintSound(); sfx.stamp(); } });
 $('quit').onclick = () => { if (busy) return; introOff(); save(); hub(); };
 function fx(txt, cls = '', p){ const d = document.createElement('div'); d.className = 'fx ' + cls; d.innerHTML = txt; d.setAttribute('aria-hidden', 'true'); if (p){ const s = cls.includes('sm') ? 34 : 60; d.style.setProperty('--fx', Math.max(s, Math.min($('foe').clientWidth - s, p.x)) + 'px'); d.style.setProperty('--fy', Math.max(cls.includes('big') ? 104 : s + 4, p.y - 22) + 'px'); } $('foe').append(d); setTimeout(() => d.remove(), 1300); }
@@ -266,8 +330,9 @@ async function cast(h, name, ev){
   if (r) return finish(r); await aftermath(ev, F);
   battle(); busy = false;
 }
-async function after({ev, c, res, h, old}){
-  const F = S.fight, hp = S.hp, r = E.settle(S), won = r && r !== 'lose', has = t => ev.find(x => x.t === t), d = CARDS[c.c], name = d.name; save(); busy = true; dealt = true; sel = -1; Scene.quiet(); introOff(); Scene.aimAll(false); r ? $('hand').innerHTML = '' : hand();
+const toss = (b, ok) => { if (!b?.isConnected) return; b.classList.add('gone', ok ? 'play' : 'fail'); setTimeout(() => b.remove(), ok ? 220 : 420); };   // 낸 카드가 적에게 날아가거나 바스러짐
+async function after({ev, c, res, h, old, card}){
+  const F = S.fight, hp = S.hp, r = E.settle(S), won = r && r !== 'lose', has = t => ev.find(x => x.t === t), d = CARDS[c.c], name = d.name; save(); busy = true; dealt = true; sel = -1; Scene.quiet(); introOff(); Scene.aimAll(false); $('team').querySelectorAll('.m-pct').forEach(x => x.remove()); toss(card, res.ok); r ? stow() : hand();
   // 셈술사의 재발동은 앞뒤로 나눠 보여 줌. side는 카드 공격이 아닌 피해(유물, 전설 장비)
   const cut = ev.findIndex(x => x.t === 'echo'), A = cut < 0 ? ev : ev.slice(0, cut), B = cut < 0 ? [] : ev.slice(cut), hit = l => l.filter(x => x.t === 'hit' && !x.side), spl = l => l.filter(x => x.t === 'splash'), sum = (l, i) => l.filter(x => x.at === i).reduce((a, x) => a + x.n, 0);
   const put = l => { l.forEach(x => later(x) || reflect(x, F)); foeDraw(); paint(F, hp); }, words = (old && res.ok ? line('back') + ' ' : '') + tale(ev), say = () => logLine(words), dead = (l, i) => won ? [] : felled(l).filter(x => i.includes(x));
@@ -286,14 +351,14 @@ async function after({ev, c, res, h, old}){
     if (!r && crit) bark(h, 'crit');
   } else { await Scene.support(h, {name, guard:!!has('block'), heal:!!has('heal')?.n}, () => { const b = has('block'); fx(b ? `방어 ${ev.filter(x => x.t === 'block').reduce((a, x) => a + x.n, 0)}` : '발동', 'ok', stageMid()); sfx.block(); put(ev); say(); }); if (!won) await aftermath(ev, F); }
   if (r) return finish(r);
-  battle(); busy = false;
+  battle(); busy = false; coachDue();
 }
 /* 턴 넘기기. 적이 여럿이면 한 마리에 0.45초 안팎으로 짧게 이어 감 */
 $('end').onclick = async () => {
-  if (busy) return; busy = true; sel = -1; who = null; Scene.quiet(); introOff(); Scene.aimAll(false);
+  if (busy) return; busy = true; sel = -1; who = null; Scene.quiet(); introOff(); Scene.aimAll(false); team();      // 전투가 이 턴에 끝나면 S.fight가 사라지므로 먼저 그림
   const F = S.fight, hp0 = S.hp; let h = hp0, b = F.block; const ev = E.endTurn(S), r = E.settle(S), won = r && r !== 'lose', log = []; save();
-  const say = x => { if (x) log.push(x); logLine(log.slice(-3).join(', ')); }, now = () => { foeDraw(); paint(F, h, b); }, W = () => $('foe').clientWidth, HH = () => $('foe').clientHeight, us = () => ({x:W() * .28, y:HH() * .5});
-  $('hand').innerHTML = ''; $('info').textContent = '적의 차례예요.'; $('solve').disabled = true; $('hand').classList.remove('rated'); now();
+  const say = x => { if (x) log.push(x); logLine(log.slice(-3).join(', ')); }, now = () => { foeDraw(); paint(F, h, b); }, W = () => $('foe').clientWidth, HH = () => $('foe').clientHeight, us = () => ({x:W() * .28, y:HH() * .62});
+  stow(); redo($('info'), ''); now(); banner('적의 차례', 'foe');
   const own = /^(down|revive|coin|energy|block|heal|burn|rage)$/, last = ev.map(x => x.t).lastIndexOf('burnhit'); let i = 0;
   const side = x => { if (x.t === 'cursehit'){ h = x.me; if (!x.n) return 0; say(`저주 피해 ${x.n}`); fx(x.n, 'mine', us()); sfx.hurt(); now(); return Scene.lift(false); } if (x.t === 'block'){ b += x.n; say(`방어 ${x.n}`); now(); } if (x.t === 'carry') say(`남은 기력 ${x.n}을 다음 턴으로 넘김`); if (x.t === 'charge') say(`세 사람 기술 충전 ${x.n}칸`); if (x.t === 'stand'){ h = x.me; say(`체력 ${x.n}으로 버팀`); fx('버팀', 'ok', us()); sfx.block(); now(); return wait(420); } if (x.t === 'late'){ V.forEach(f => { if (f.ehp > 0) f.str += x.n; }); say(`밤이 깊어져 공격력 ${x.n} 증가`); now(); } if (x.t === 'skip'){ say('시계가 멈춰 적의 차례를 건너뜀'); return wait(500); } return 0; };
   for (; i < ev.length && ev[i].t !== 'burnhit' && !(ev[i].at >= 0); i++) await side(ev[i]);
@@ -326,7 +391,7 @@ $('end').onclick = async () => {
   }
   if (quick) await Scene.rest();
   if (r){ if (r === 'lose') await wait(700); return finish(r); }
-  if (S.hp <= 15 && S.hp < hp0){ logLine(line('low')); } dealt = false; battle(); if (S.hp <= 15 && S.hp < hp0) bark(pickOne(S.party), 'low'); busy = false;
+  if (S.hp <= 15 && S.hp < hp0){ logLine(line('low')); } dealt = false; battle(); banner('내 차례'); if (S.hp <= 15 && S.hp < hp0) bark(pickOne(S.party), 'low'); busy = false; setTimeout(coachDue, 700);
 };
 async function finish(r){
   if (r !== 'lose'){ logLine(line('kill')); sfx.die(); const said = bark(pickOne(S.party), 'win'); await Scene.die(r === 'clear', V.map((_, i) => i)); if (said) await wait(450); sfx.win(); }
@@ -341,8 +406,9 @@ const spent = () => ((S?.open?.ms || 0) + (openAt ? Date.now() - openAt : 0)) / 
 function clock(on){
   if (openAt && S?.open) S.open.ms = (S.open.ms || 0) + Date.now() - openAt; clearInterval(ticking); openAt = on && S?.open && !document.hidden ? Date.now() : 0;
   if (!openAt || S.open.at || S.open.fast !== undefined || S.fight.hand[S.open.i].curse || !(S.open.h === 'winder' || E.squad(S).combo.includes('ontime'))) return;
-  const b = document.createElement('span'); b.className = 'left'; $('stake').querySelector('.left')?.remove(); $('stake').append(b);
-  const draw = () => { const n = Math.ceil(QUICK - spent()); b.textContent = n > 0 ? `${n}초` : `${QUICK}초 지남`; b.classList.toggle('late', n <= 0); if (n <= 0) clearInterval(ticking); }; draw(); if (spent() < QUICK) ticking = setInterval(draw, 500);
+  const b = document.createElement('span'); b.className = 'left'; b.innerHTML = '<i></i><b></b>'; $('stake').querySelector('.left')?.remove(); $('stake').append(b); const fuse = b.firstChild, num = b.lastChild, from = QUICK - spent();
+  const draw = () => { const n = Math.ceil(QUICK - spent()); num.textContent = n > 0 ? `${n}초` : `${QUICK}초 지남`; b.classList.toggle('late', n <= 0); if (n <= 0) clearInterval(ticking); }; draw(); if (from <= 0) return; ticking = setInterval(draw, 500);
+  fuse.style.transform = `scaleX(${from / QUICK})`; void fuse.offsetWidth; fuse.style.transition = `transform ${from}s linear`; fuse.style.transform = 'scaleX(0)';
 }
 document.addEventListener('visibilitychange', () => { if (!S?.open || $('sheet').hidden) return; clock(!document.hidden); if (document.hidden) save(); });
 function begin(){
@@ -350,7 +416,10 @@ function begin(){
   Scene.quiet(); introOff(); S.open = {i:sel, h:who || E.best(S, sel), order:q.kind === 'text' ? E.shuffle(['1','2','3','4']) : ['1','2','3','4'], stage:'ask', half:0, expr:'', tape:[], cut, first:!!h && q.kind === 'num', safe:h?.safe || 0, sure:h?.sure || 0, ms:0}; save(); ask();
 }
 const curQ = () => QS[S.open.at === 'event' ? S.open.q : S.fight.hand[S.open.i].q];
-function head(q, stake){ $('sheet').hidden = false; $('app').inert = true; document.body.style.overflow = 'hidden'; $('sheetTitle').textContent = CARDS[q.card].name; $('stake').textContent = stake; document.querySelector('.seal-stamp')?.remove(); }
+function head(q, stake, h){
+  $('sheet').hidden = false; $('app').inert = true; document.body.style.overflow = 'hidden'; $('sheetTitle').textContent = CARDS[q.card].name; $('stake').innerHTML = stake; document.querySelector('.seal-stamp')?.remove();
+  $('sheetArt').innerHTML = `<i style="background-image:url(ui/cards/${q.card}.webp)"></i>`; $('sheetWho').innerHTML = h ? `<span class="medal on">${face(h)}</span>` : '';
+}
 const pic = (f, label) => f ? `<button type="button" class="fig" data-zoom><img src="../data/past/${f.file}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.alt)}">${ic('zoom')} ${label} 크게 보기</button>` : '';
 const exam = q => `'26년 ${q.m}월 기출 ${q.n}번${q.law ? `, ${q.law}년 세법 기준` : ''}`;
 // 질문에 딸린 자료. 질문이 문장 중간에서 끊기고 그림 안이나 그림 뒤(tail)에서 이어지는 문항이 있어, 질문 바로 아래에 붙임
@@ -358,9 +427,9 @@ const given = (q, c = 'q') => `${q.passage ? `<div class="pass">${q.passage.map(
 const body = q => `<p class="src">${exam(q)}${prog[q.id]?.last === 'wrong' ? ' <b>틀렸던 문제</b>' : ''}</p><p class="q">${esc(q.q)}</p>${given(q)}`;
 function ask(){
   const o = S.open, q = curQ(), c = o.at ? null : S.fight.hand[o.i]; if (o.stage === 'spot') return spot();
-  head(q, !c ? EVENTS[S.event.id].name : c.curse ? '맞히면 저주 해제' : `${HEROES[o.h].name}, ${effText(c).slice(0, 2).join(', ')}`); clock(true);
+  head(q, !c ? EVENTS[S.event.id].name : c.curse ? '맞히면 저주 해제' : `${effIcons(c).map(([k, n]) => `<span>${eu(k)}${n}</span>`).join('')}<span>위력 ${pct(E.power(S, o.h, c, E.squad(S)))}</span>`, o.h); clock(true);
   const typed = q.kind === 'num' && !o.half;
-  $('sheetBody').innerHTML = body(q) + (o.first || (q.kind === 'num' && o.half) ? `<div class="why"><h3>첫걸음</h3>${esc(q.hint)}</div>` : '') + (typed ? '' : `${q.ofig ? pic(q.ofig, '보기 표') : ''}<div class="opts">${o.order.map((k, i) => `<button type="button" class="opt" data-k="${k}" ${o.cut?.includes(k) ? 'disabled' : ''}><span class="k">${CIRC[i]}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>`);
+  $('sheetBody').innerHTML = body(q) + (o.first || (q.kind === 'num' && o.half) ? `<div class="why"><h3>첫걸음</h3>${esc(q.hint)}</div>` : '') + (typed ? '' : `${q.ofig ? pic(q.ofig, '보기 표') : ''}<div class="opts">${o.order.map((k, i) => `<button type="button" class="opt" data-k="${k}" ${o.cut?.includes(k) ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>`);
   $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = !typed; $('sheetFoot').innerHTML = ''; if (typed) pad(q); $('sheetTitle').focus({preventScroll:true});
 }
 function calc(x){
@@ -376,9 +445,8 @@ function pad(q){
   const o = S.open, plain = /^\d+(\.\d+)?$/.test(o.expr), u = curQ().unit || '원';
   $('sheetFoot').innerHTML = `<div class="lcd ${o.expr ? '' : 'empty'}" aria-live="polite">${o.expr ? pretty(o.expr) + (plain ? `<small>${u}</small>` : '') : `답을 숫자로 입력하세요. 단위는 ${iya(u)}.`}</div>
     <div class="tape${o.tape.length ? '' : ' none'}">${o.tape.length ? o.tape.map(v => `<button type="button" data-t="${v}">${fmt(v)}</button>`).join('') : '계산 결과가 여기 남아요. 누르면 다시 쓸 수 있어요.'}</div>
-    <div class="keys">${['7','8','9','÷','지움','4','5','6','×','⌫','1','2','3','−','%','0','000','.','+','='].map(k => `<button type="button" data-p="${k}" class="${/\d|\./.test(k) ? '' : 'op'}"${k === '⌫' ? ' aria-label="한 글자 지우기"' : ''}>${k === '⌫' ? '한 칸' : k}</button>`).join('')}</div>
-    <div class="pad-act"><button type="button" class="btn" data-half>보기 보고 풀기${o.at ? '' : ' (위력 60%)'}</button><button type="button" class="btn primary" data-submit ${plain ? '' : 'disabled'}>제출</button></div>`;
-  $('sheetFoot').querySelectorAll('.keys button').forEach(b => { if (/지움|한 칸/.test(b.textContent)) b.style.fontSize = '14px'; });
+    <div class="keys">${['7','8','9','÷','지움','4','5','6','×','⌫','1','2','3','−','%','0','000','.','+','='].map(k => `<button type="button" data-p="${k}" class="${k === '=' ? 'eq' : k === '지움' ? 'clr' : /\d|\./.test(k) ? '' : 'op'}"${k === '⌫' ? ' aria-label="한 글자 지우기"' : ''}>${k === '⌫' ? eu('u-back') : k}</button>`).join('')}</div>
+    <div class="pad-act"><button type="button" class="btn" data-half>보기 보고 풀기${o.at ? '' : '<small>위력 60%</small>'}</button><button type="button" class="btn primary" data-submit ${plain ? '' : 'disabled'}>제출</button></div>`;
 }
 function press(k){
   const o = S.open; let x = o.expr;
@@ -398,15 +466,18 @@ $('sheetFoot').onclick = e => {
   if ('go' in b.dataset){ closeSheet(); const p = pending; pending = null; if (p?.event) return route(); if (p) after(p); }
 };
 function closeSheet(){ $('sheet').hidden = true; $('app').inert = false; document.body.style.overflow = ''; }
+// 고른 자리를 펜으로 칠하는 짧은 틈. 그동안은 다른 보기를 눌러도 넘김
+let marking = 0;
+function mark(b, then){ if (marking) return; b.classList.add('mark'); sfx.card(); if (calm()) return then(); marking = setTimeout(() => { marking = 0; if (S?.open && !$('sheet').hidden) then(); }, 190); }
 $('sheetBody').onclick = e => {
   const z = e.target.closest('[data-zoom]'); if (z){ const i = z.querySelector('img').cloneNode(); $('zoom').firstElementChild.replaceChildren(i); return $('zoom').showModal(); }
   const b = e.target.closest('button'); if (!b || !S?.open) return; const q = curQ(), o = S.open;
-  if (b.dataset.k){ const ok = isAns(q, b.dataset.k); if (ok && q.seg && !o.at && !S.fight.hand[o.i].curse){ o.fast = +(spent() <= QUICK); o.stage = 'spot'; save(); sfx.stamp(); return spot(); } return result({ok, half:!!o.half}, b.dataset.k); }
-  if (b.dataset.s){ const hit = q.seg[+b.dataset.s][0] === '*'; result({ok:true, crit:hit, miss:!hit, tried:+b.dataset.s}, q.a); }
+  if (b.dataset.k){ const k = b.dataset.k, ok = isAns(q, k), fast = +(spent() <= QUICK); return mark(b, () => { if (ok && q.seg && !o.at && !S.fight.hand[o.i].curse){ o.fast = fast; o.stage = 'spot'; save(); sfx.stamp(); return spot(); } if (o.fast === undefined) o.fast = fast; result({ok, half:!!o.half}, k); }); }
+  if (b.dataset.s){ const s = +b.dataset.s, hit = q.seg[s][0] === '*'; mark(b, () => result({ok:true, crit:hit, miss:!hit, tried:s}, q.a)); }
 };
 $('zoomClose').onclick = () => $('zoom').close();
 function spot(){
-  const q = curQ(); clock(false); head(q, `거짓을 찾으면 치명타 ${Math.round(E.critMul(S, S.open.h) * 100) / 100}배`);
+  const q = curQ(); clock(false); head(q, `거짓을 찾으면 치명타 ${Math.round(E.critMul(S, S.open.h) * 100) / 100}배`, S.open.h);
   $('sheetBody').innerHTML = `<p class="q">정답이에요. 이 문장에서 거짓인 부분은 어디일까요?</p><div class="segs">${q.seg.map((s, i) => `<button type="button" class="seg" data-s="${i}">${esc(s.replace('*', ''))}</button>`).join('')}</div>`;
   $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = true; $('sheetFoot').innerHTML = ''; $('sheetTitle').focus({preventScroll:true});
 }
@@ -421,24 +492,27 @@ function explain(q, {res = {ok:true}, chosen = null, order = ['1','2','3','4'], 
   if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} ${fmt(q.num)}${u}${!res.ok && chosen === null ? ` <span class="false">${fmt(expr)}${u}</span>` : !res.ok && chosen ? ` <span class="false">${esc(q.o[chosen])}</span>` : ''}</p><div class="why"><h3>푸는 법</h3><p>${esc(q.hint)}</p>${list}${noteTo(q.card)}</div>${body(q).replace('class="src"', 'class="src" style="margin-top:22px"')}`;
   const ans = q.seg ? q.seg.map(s => s[0] === '*' ? `<span class="false">${esc(s.slice(1))}</span>` : esc(s)).join(' ') : (q.accepted || [q.a]).map(k => `${q.ofig || q.accepted ? CIRC[+k - 1] + ' ' : ''}${esc(q.o[k])}`).join('<br>');
   return h + `<p class="q">${ans}</p><div class="why"><h3>${q.seg ? '왜 거짓일까' : '왜 이것일까'}</h3><p>${esc(q.fix)}</p>${list}${noteTo(q.card)}</div>
-    <div class="opts" style="margin-top:22px"><p class="src" style="margin:0">'26년 ${q.m}월 기출 ${q.n}번: ${esc(q.q)}</p>${given(q, 'src')}${q.ofig ? pic(q.ofig, '보기 표') : ''}${order.map((k, i) => `<div class="opt ${isAns(q, k) ? 'good' : k === chosen ? 'bad' : ''}"><span class="k">${CIRC[i]}</span><span>${esc(q.o[k])}${isAns(q, k) ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(q.notes[k])}</small>` : ''}</span></div>`).join('')}</div>`;
+    <div class="opts" style="margin-top:22px"><p class="src" style="margin:0">'26년 ${q.m}월 기출 ${q.n}번: ${esc(q.q)}</p>${given(q, 'src')}${q.ofig ? pic(q.ofig, '보기 표') : ''}${order.map((k, i) => `<div class="opt ${isAns(q, k) ? 'good' : k === chosen ? 'bad' : ''}${k === chosen ? ' mine' : ''}"><span class="k">${i + 1}</span><span>${esc(q.o[k])}${isAns(q, k) ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(q.notes[k])}</small>` : ''}</span></div>`).join('')}</div>`;
 }
 function result(res, chosen){
   clock(false); const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.safe = o.safe; res.sure = o.sure; res.fast = o.fast ?? +(spent() <= QUICK); let go, stake;
   if (o.at === 'event'){ S.open = null; const out = E.eventAnswer(S, q.id, res); pending = {event:1}; go = '확인'; stake = out; }
-  else { const c = {...S.fight.hand[o.i]}, old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
-  save(); head(q, stake); $('sheetBody').innerHTML = explain(q, {res, chosen, order, expr}); $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = false;
-  $('sheetFoot').innerHTML = `<button type="button" class="btn primary full" data-go>${go}</button>`;
-  const st = document.createElement('div'); st.className = 'seal-stamp' + (res.ok ? '' : ' no'); st.textContent = res.ok ? '승인' : '반려'; $('paper').append(st);
-  setTimeout(() => { st.style.transition = 'opacity .4s'; st.style.opacity = 0; }, 1100);
+  else { const c = {...S.fight.hand[o.i]}, card = held.get(S.fight.hand[o.i]), old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old, card}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
+  save(); head(q, `<span class="${res.ok ? '' : 'no'}">${stake}</span>`, o.h); $('sheetBody').innerHTML = explain(q, {res, chosen, order, expr}); $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = false;
+  $('sheetFoot').innerHTML = `<button type="button" class="btn ${res.ok ? 'primary' : ''} full" data-go>${go}</button>`;
+  const st = document.createElement('div'); st.className = 'seal-stamp' + (res.ok ? '' : ' no'); $('paper').append(st);
+  setTimeout(() => { st.style.transition = 'opacity .5s'; st.style.opacity = .13; }, 1000);
   $('paper').classList.remove('thunk'); void $('paper').offsetWidth; $('paper').classList.add('thunk'); res.ok ? sfx.stamp() : sfx.no(); $('sheetFoot').querySelector('button').focus({preventScroll:true});
 }
 /* 알림 창 */
 function pop(title, html, ok = '닫기', fn, no){
-  const d = $('pop'); $('popT').innerHTML = title; $('popB').innerHTML = html; $('popF').innerHTML = `${no ? `<button type="button" class="btn" data-no>${no}</button>` : ''}<button type="button" class="btn${fn ? ' primary' : ''}" data-ok>${ok}</button>`; $('popF').hidden = ok === null;
+  const d = $('pop'); d.classList.remove('low'); $('popT').innerHTML = title; $('popB').innerHTML = html; $('popF').innerHTML = `${no ? `<button type="button" class="btn" data-no>${no}</button>` : ''}<button type="button" class="btn${fn ? ' primary' : ''}" data-ok>${ok}</button>`; $('popF').hidden = ok === null;
   $('popF').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.close(); if ('ok' in b.dataset && fn) fn(); };
   $('popB').onclick = null; if (!d.open) d.showModal(); $('popB').scrollTop = 0; return $('popB');
 }
+// 아래에서 올라오는 고르기 창. 단추 줄 없이 오른쪽 위 가위표로 닫음
+function lowPop(title, html){ const b = pop(title, html, null); $('pop').classList.add('low'); return b; }
+$('popX').innerHTML = eu('u-close'); $('popX').onclick = () => $('pop').close();
 $('pop').onclick = e => { if (e.target === $('pop')) $('pop').close(); };
 let toastT; function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2400); }
 
