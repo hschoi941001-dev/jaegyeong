@@ -30,12 +30,32 @@ function route(){
   if (S.phase === 'event' && S.open){ room(); return ask(); }
   room();
 }
+function gameGuide(){
+  pop('게임 방법', `<div class="game-guide">
+    <p>재경관리사 기출문제를 맞혀 적을 물리치세요. 체력이 다하기 전에 지도 맨 위의 우두머리를 쓰러뜨리면 그 층을 통과해요.</p>
+    <h3>첫 전투 시작하기</h3>
+    <p>사무실에서 <b>내려가기</b> 버튼을 누르세요. 승강기에서 과목과 층, 난이도를 고른 뒤 <b>내려가기</b> 버튼을 한 번 더 누르세요. 지도가 열리면 맨 아래 전투 칸부터 시작해요.</p>
+    <h3>공격과 방어</h3>
+    <p>카드를 고른 뒤 <b>풀기</b> 버튼을 누르세요. 정답을 맞히면 카드에 따라 적을 공격하거나 방어력을 얻어요. 틀리면 기력만 쓰고 카드 효과는 얻지 못해요.</p>
+    <p>적 머리 위에 칼과 숫자 6이 보이면 다음 공격의 위력이 6이라는 뜻이에요. 방어력이 4라면 받는 피해는 2예요.</p>
+    <h3>기력과 턴</h3>
+    <p>매 턴 기본 기력은 ${ENERGY}이에요. 예를 들어 기력이 3이면 기력 1짜리 카드를 세 장 쓸 수 있어요. <b>턴 넘기기</b> 버튼을 누르면 적이 행동하고 다음 턴에 기력이 다시 차요.</p>
+    <h3>계산과 거짓 찾기</h3>
+    <p>계산 문제는 답을 숫자로 입력하세요. <b>보기로 풀기</b>를 누르면 힌트와 보기가 나오지만 카드 위력은 보통 원래의 60%로 줄어요.</p>
+    <p>거짓 찾기에서는 틀린 보기를 고른 뒤 문장에서 틀린 부분까지 짚으면 치명타가 터져요.</p>
+    <h3>저주 풀기와 오답 복습</h3>
+    <p>저주 카드를 손에 든 채 턴을 넘기면 한 장당 체력이 2씩 줄어요. 저주 카드는 기력이 없어도 쓸 수 있어요. 이 카드의 문제를 맞히면 저주가 풀리고 체력을 4 회복해요.</p>
+    <p>사무실 책상에서 틀린 문제를 다시 볼 수 있어요. 한 과목에 오답이 4개 이상 쌓이면 다음에 그 과목을 시작할 때 지도에 <b>되살아난 오답</b> 칸이 생겨요.</p>
+  </div>`);
+}
+
 /* 처음 화면 */
 function title(){
   show('title'); const l = M().party, old = has('open'), s = SUBJ();
   $('title').innerHTML = `<div class="home" aria-hidden="true"><img class="wall" src="ui/home.webp" alt=""><span class="thing t-lift" style="${seat(SPOT.lift)}"><img src="ui/h-lift.webp" alt=""></span>${l.map((h, i) => { const [x, y, z] = STAND[i]; return `<span class="man m${i}" style="left:${x / 10.8}%;bottom:${(2400 - y) / 24}%;height:${610 * z / 24}%">${img(h)}</span>`; }).reverse().join('')}</div>
-    <div class="t-main"><h1>마감 전야</h1><p class="t-sub">재경관리사 기출 ${s.reduce((a, c) => a + G.ids[c.id].length, 0)}문항으로 싸우는<br>지하 문서고</p></div>
-    <div class="t-act">${S ? '<button class="btn primary" id="cont" type="button">이어서 내려가기</button>' : ''}<button class="btn${S ? '' : ' primary'}" id="go" type="button">${old ? '사무실로' : '시작하기'}</button>${old ? '' : '<button class="textbtn" id="load" type="button">다른 기기의 기록 가져오기</button>'}</div>`;
+    <div class="t-main"><h1>마감 전야</h1><p class="t-sub">재경관리사 기출 ${s.reduce((a, c) => a + G.ids[c.id].length, 0)}문항<br>문제를 풀어 지하 문서고의 적을 물리치세요.</p></div>
+    <div class="t-act">${S ? '<button class="btn primary" id="cont" type="button">이어서 내려가기</button>' : ''}<button class="btn${S ? '' : ' primary'}" id="go" type="button">${old ? '사무실로' : '시작하기'}</button><div class="title-links"><button class="textbtn" id="howTo" type="button">게임 방법</button>${old ? '' : '<button class="textbtn" id="load" type="button">다른 기기의 기록 가져오기</button>'}</div></div>`;
+  $('howTo').onclick = gameGuide;
   if ($('cont')) $('cont').onclick = route; if ($('load')) $('load').onclick = importUI;
   const lit = $('title').querySelector('.home'); drawn(lit, 6000).then(() => lit.classList.add('lit'));   // 그림이 다 오면 방에 불이 켜짐
   $('go').onclick = () => { if (old) return hub(); M().ver = s.length; story('open', () => hub('room')); };
@@ -93,7 +113,7 @@ function hub(t){
   if (t === 'desk'){ t = 'room'; decor = true; } const was = $('hub').hidden ? '' : tab, top = $('hubMain').scrollTop; if (t) tab = t; if (S && tab === 'stage' && was !== tab) setPick(S.stage, S.diff); if (tab !== 'room') decor = false;
   G.today(); news.push(...G.unlock().traits); save(); show('hub'); $('hub').dataset.tab = tab; const inn = tab === 'room';
   const days = G.passInfo(chOf(pickStage)).days, ink = `<span class="plate">${gi('m-ink')}<b>${fmt(M().ink)}</b></span>`;
-  $('hubTop').innerHTML = inn ? `<button type="button" class="plate" data-exam>${eu('u-cal')}<b>${days === null || days < 0 ? '시험일 정하기' : days ? `D-${days}` : '오늘 시험'}</b></button><i></i>${ink}<button type="button" class="iconbtn" data-sub="set" aria-label="설정">${eu('u-set')}</button>` : `<button type="button" class="iconbtn" data-tab="room" aria-label="사무실로">${eu('u-back')}</button>${tab === 'stage' ? '' : `<h1>${ROOMS[tab] || logName()}</h1>`}<i></i>${tab === 'stage' ? '' : ink}`;
+  $('hubTop').innerHTML = inn ? `<button type="button" class="plate" data-exam>${eu('u-cal')}<b>${days === null || days < 0 ? '시험일 정하기' : days ? `D-${days}` : '오늘 시험'}</b></button><i></i>${ink}<button type="button" class="iconbtn" data-guide aria-label="게임 방법">${eu("u-help")}</button><button type="button" class="iconbtn" data-sub="set" aria-label="설정">${eu('u-set')}</button>` : `<button type="button" class="iconbtn" data-tab="room" aria-label="사무실로">${eu('u-back')}</button>${tab === 'stage' ? '' : `<h1>${ROOMS[tab] || logName()}</h1>`}<i></i>${tab === 'stage' ? '' : ink}`;
   $('hubMain').innerHTML = ({room:vRoom, stage:vLift, hero:vHero, bag:vBag, log:vLog})[tab](); $('hubMain').scrollTop = was === tab && !t ? top : 0;
   if (was && was !== tab && tab !== 'stage') appear($('hub'));
   if (was !== tab && !calm()){ const el = document.querySelector('.lift'); if (el){ el.classList.add('shut'); void el.offsetWidth; drawn(el).then(() => setTimeout(() => { el.classList.remove('shut'); sfx.ding(); }, 60)); } }
@@ -134,10 +154,10 @@ function roomDlg(){
 }
 function toHub(){ if (!$('hub').hidden) hub(); }   // 안내 창이 닫힌 뒤. 그 사이 판이 시작됐으면 그대로 둠
 const leave = () => { if (tab === 'bag') M().inv.forEach(x => x.n = 0); };
-$('hubTop').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('exam' in d) return examDlg(); sfx.card(); if (d.sub){ sub = d.sub; return hub('log'); } heroSel = null; leave(); hub(d.tab); };
+$('hubTop').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('guide' in d) return gameGuide(); if ('exam' in d) return examDlg(); sfx.card(); if (d.sub){ sub = d.sub; return hub('log'); } heroSel = null; leave(); hub(d.tab); };
 
-async function exportUI(){ const code = await packCode({v:1, meta:M(), prog, run:S || kept}); const b = pop('기록 코드', `<p>아래 코드를 복사해서 다른 기기의 코드 넣기 칸에 붙여 넣으세요.</p><textarea readonly rows="6" aria-label="기록 코드">${code}</textarea>`, '복사', async () => { try { await navigator.clipboard.writeText(code); toast('복사했어요'); } catch(e){ toast('복사가 막혀 있어요. 글자를 길게 눌러 직접 복사하세요'); exportUI(); } }, '닫기'); b.querySelector('textarea').onclick = e => e.target.select(); }
-function importUI(){ const b = pop('코드 넣기', '<p>이 기기의 기록이 코드에 담긴 기록으로 바뀌어요.</p><textarea rows="6" aria-label="기록 코드" placeholder="MG1로 시작하는 코드"></textarea><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn primary" data-load>가져오기</button></div>', '닫기');
+async function exportUI(){ const code = await packCode({v:1, meta:M(), prog, run:S || kept}); const b = pop('기록 코드', `<p>아래 코드를 복사한 뒤 다른 기기에서 코드 넣기 창을 열고 붙여 넣으세요.</p><textarea readonly rows="6" aria-label="기록 코드">${code}</textarea>`, '복사', async () => { try { await navigator.clipboard.writeText(code); toast('복사했어요'); } catch(e){ toast('코드를 길게 눌러 직접 복사하세요.'); exportUI(); } }, '닫기'); b.querySelector('textarea').onclick = e => e.target.select(); }
+function importUI(){ const b = pop('코드 넣기', '<p>기록을 가져오면 이 기기에 저장된 기록을 덮어써요.</p><textarea rows="6" aria-label="기록 코드" placeholder="MG1로 시작하는 코드"></textarea><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn primary" data-load>가져오기</button></div>', '닫기');
   b.onclick = async e => { if (!e.target.closest('[data-load]')) return; let o; try { o = await unpackCode(b.querySelector('textarea').value); if (!o.meta || !o.prog) throw 0; } catch(x){ b.querySelector('.err').textContent = '코드가 잘렸거나 다른 글자가 섞였어요. 전체를 다시 복사해 주세요.'; return; }
     // 문항 파일을 아직 못 받은 과목의 기록과 판도 버리지 않음
     prog = Object.fromEntries(Object.entries(o.prog).filter(([, v]) => v && typeof v === 'object')); boot(o.meta); const r = o.run || null; S = r ? E.fixRun(r) : null; kept = r && !S && STAGES[r.stage] && !G.ready(chOf(r.stage)) ? r : null;
@@ -148,7 +168,7 @@ $('hubMain').onclick = e => {
   if (d.a === 'lift') return toLift(); if (d.a === 'fix' || d.a === 'fixed'){ decor = d.a === 'fix'; sfx.stamp(); return hub(); }
   if (d.a === 'cont') return route(); if (d.a === 'again') return location.reload(); if (d.a === 'start') return startRun(); if (d.a === 'export') return exportUI(); if (d.a === 'import') return importUI();
   if (d.ch){ return +d.ch === chOf(pickStage) ? 0 : ride(topOf(+d.ch)); } if (d.stage) return +d.stage === pickStage ? 0 : ride(+d.stage); if (d.diff){ setPick(pickStage, +d.diff); sfx.stamp(); document.querySelector('.lever')?.style.setProperty('--d', pickDiff); return calm() ? redo() : setTimeout(redo, 170); }
-  if (d.trait) return pickTrait(heroSel, +d.trait); if ('exam' in d) return examDlg(); if ('ver' in d) return checkNew(b);
+  if (d.trait) return pickTrait(heroSel, +d.trait); if ('guide' in d) return gameGuide(); if ('exam' in d) return examDlg(); if ('ver' in d) return checkNew(b);
   if (d.claim){ const r = G.claimGoal(+d.claim); if (r){ sfx.win(); redo(); r.gear ? gearDlg(r.gear) : toast(`잉크 ${r.ink} 획득`); } return; }
   if (d.slot) return partyDlg(+d.slot); if (d.hero){ heroSel = d.hero; hub(); $('hubMain').scrollTop = 0; return; }
   if (d.join) { const l = M().party, bb = first(pop('누구와 바꿀까', `<div class="slots">${l.map((h, i) => heroRow(h, `data-i="${i}"`, {duo:duoNames(l.map((x, k) => k === i ? d.join : x))})).join('')}</div>`)); bb.onclick = x => { const t = x.target.closest('[data-i]'); if (!t) return; l[+t.dataset.i] = d.join; $('pop').close(); redo(); }; return; }
@@ -161,7 +181,7 @@ $('hubMain').onclick = e => {
 
 /* 새 버전. BUILD는 이 화면이 몇 번째 판인지(sw.py가 sw.js와 함께 고침). 저장된 판 번호는 서비스 워커가 만든 저장소 이름 jgcard-N.
    새 판이 자리를 잡으면 처음 화면과 사무실에서는 한 번 다시 열고, 판 안에서는 알림만 띄웠다가 사무실로 나올 때 다시 엶 */
-const APP = '3.0.1', BUILD = 12, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
+const APP = '3.0.1', BUILD = 13, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
 let stale = 0, asked = Date.now();
 const savedNo = async () => { try { return Math.min(...(await caches.keys()).map(k => +(/^jgcard-(\d+)$/.exec(k) || [])[1]).filter(Boolean)); } catch(e){ return 0; } };
 async function askNo(){ const n = await savedNo(); if ($('verNo')) $('verNo').textContent = n > 0 && n < Infinity ? n : '없음'; }
@@ -177,7 +197,7 @@ async function newRuled(){
 async function lookNew(){ asked = Date.now(); try { const r = await SW?.getRegistration(); if (!r) return null; await r.update(); return r.installing || r.waiting ? 'new' : 'same'; } catch(e){ return 'off'; } }
 async function checkNew(b){
   const say = t => { if ($('verMsg')) $('verMsg').textContent = t; }; b.disabled = true; say('확인하는 중이에요.'); const r = await lookNew(); b.disabled = false; askNo();
-  say(r === null ? '이 브라우저에는 저장된 버전이 없어요. 열 때마다 새로 받아요.' : r === 'off' ? '연결이 끊겨 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.' : r === 'new' ? '새 버전을 받고 있어요. 다 받으면 자동으로 바뀌어요.' : '최신 버전이에요.');
+  say(r === null ? '이 브라우저에는 저장된 버전이 없어요. 열 때마다 새로 받아요.' : r === 'off' ? '연결이 끊겨 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.' : r === 'new' ? '새 버전을 내려받는 중이에요. 다운로드가 끝나면 자동으로 적용돼요.' : '최신 버전이에요.');
 }
 if (SW){
   // 창이 열려 있어 미뤘다면 그 창을 닫을 때 바로 다시 엶

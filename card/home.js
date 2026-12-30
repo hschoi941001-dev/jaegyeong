@@ -5,7 +5,7 @@ const meter = k => `<span class="meter"><i style="transform:scaleX(${k})"></i></
 const NEXT_EXAM = {day:'2027-01-30', name:'제130회 1월 30일(토)', note:'접수 1월 5일~12일'};   // 지나면 단추를 숨김
 function examDlg(){
   const put = v => { M().exam = v; save(); hub(); }, x = dayKey() <= NEXT_EXAM.day ? `<button type="button" class="btn full${M().exam === NEXT_EXAM.day ? ' on' : ''}" data-day="${NEXT_EXAM.day}">${NEXT_EXAM.name}</button><p class="hint near">${NEXT_EXAM.note}</p>` : '';
-  const b = pop('시험일', `<p>하루에 세 과목을 봐요. 과목마다 40문항이고, 세 과목 모두 70점 이상이면 합격이에요.</p><p>날짜를 정하면 합격선까지 하루에 몇 문항을 맞히면 되는지 알려 줘요.</p>${x}<label class="date">${x ? '다른 날' : '시험일'} <input type="date" value="${esc(M().exam)}" min="${dayKey()}"></label>${M().exam ? '<button type="button" class="textbtn" data-del>시험일 지우기</button>' : ''}<p class="mock">게임에 없는 '26년 11월 기출 120문항으로 실력을 확인해 보세요.</p><div class="acts"><a class="btn" href="../" target="_blank" rel="noopener">학습 앱에서 실전 응시</a></div>`, '저장', () => put(b.querySelector('input').value), '닫기');
+  const b = pop('시험일', `<p>시험은 과목당 40문항씩 총 120문항이에요. 세 과목 모두 70점 이상 받아야 합격해요.</p><p>시험일을 정하면 하루에 몇 문제씩 맞혀야 할지 알려 드려요.</p>${x}<label class="date">${x ? '다른 날' : '시험일'} <input type="date" value="${esc(M().exam)}" min="${dayKey()}"></label>${M().exam ? '<button type="button" class="textbtn" data-del>시험일 지우기</button>' : ''}<p class="mock">학습 앱에서 2026년 11월 기출 120문항을 풀어 보세요. 게임에 나오지 않는 문제예요.</p><div class="acts"><a class="btn" href="../" target="_blank" rel="noopener">실전처럼 풀어 보기</a></div>`, '저장', () => put(b.querySelector('input').value), '닫기');
   b.onclick = e => { const n = e.target.closest('[data-day]'); if (n || e.target.closest('[data-del]')){ $('pop').close(); put(n ? n.dataset.day : ''); } };
 }
 // 방에 걸린 목표 쪽지: 받을 것이 있는 과목 먼저, 없으면 고른 과목
@@ -30,7 +30,7 @@ function vRoom(){
   return `<div class="home${decor ? ' fix' : ''}"><img class="wall" src="ui/home.webp" alt="" draggable="false">
     ${decor ? `<span class="thing t-lift" style="${seat(SPOT.lift)}">${pic('lift')}</span>${['board','shelf','cabinet','machine','lamp','bed','plant'].map(sale).join('')}` : `${thing('lift', 'data-a="lift"', '승강기')}${['machine','lamp','bed','plant'].map(furn).join('')}${thing('board', 'data-sub="daily"', '게시판', G.readyCount())}${thing('shelf', 'data-sub="card"', '서재', due().length)}${thing('cabinet', 'data-tab="bag"', '보관함', M().inv.some(x => x.n))}`}
     ${men}${decor ? '' : `${thing('desk', 'data-sub="wrong"', wrong ? `오답 ${wrong}` : '오답 장부')}`}</div>
-    ${decor ? '<p class="fix-say">물건을 누르면 효과와 가격을 볼 수 있어요</p><div class="deckbar"><button type="button" class="btn full" data-a="fixed">꾸미기 끝내기</button></div>' : `${goalStrip()}<div class="deckbar"><button type="button" class="side" data-tab="hero"><span class="iconbtn">${gi('a-badge')}</span><b>동료</b>${Object.keys(HEROES).some(todo) ? '<i class="dot"></i>' : ''}</button>
+    ${decor ? '<p class="fix-say">물건을 눌러 효과와 가격을 확인하세요.</p><div class="deckbar"><button type="button" class="btn full" data-a="fixed">꾸미기 끝내기</button></div>' : `${goalStrip()}<div class="deckbar"><button type="button" class="side" data-tab="hero"><span class="iconbtn">${gi('a-badge')}</span><b>동료</b>${Object.keys(HEROES).some(todo) ? '<i class="dot"></i>' : ''}</button>
       <button type="button" class="btn gold ride" data-a="${S ? 'cont' : kept ? 'again' : 'lift'}">${S ? `<b>이어서 내려가기</b><small>${STAGES[S.stage].short} ${runAt()}</small>` : kept ? '<b>다시 받기</b><small>문항을 다시 불러와요</small>' : '<b>내려가기</b>'}</button>
       <button type="button" class="side" data-a="fix"><span class="iconbtn">${eu('u-hammer')}</span><b>꾸미기</b>${Object.keys(OFFICE).some(canBuy) ? '<i class="dot"></i>' : ''}</button></div>`}`;
 }
@@ -89,5 +89,5 @@ function toLift(){ const h = $('hubMain').querySelector('.home'); if (!h || calm
 function startRun(){
   if (!G.isOpen(pickStage)) return;
   const go = () => { S = E.newRun({stage:pickStage, diff:pickDiff, party:M().party}); dealt = false; save(); const el = document.querySelector('.lift'), down = () => once('in' + pickStage, route); if (!el || calm()) return down(); el.classList.add('shut'); sfx.door(); setTimeout(down, 340); };
-  S || kept ? pop('새로 내려가기', '<p>내려가던 판이 있어요. 새로 시작하면 그 판의 카드와 유물은 사라져요. 이긴 전투의 경험치는 이미 받았어요.</p>', '새로 시작', go, '취소') : go();
+  S || kept ? pop('새로 시작할까요?', '<p>새로 시작하면 진행 중인 판의 카드와 유물이 사라져요. 전투에서 얻은 경험치는 남아요.</p>', '새로 시작', go, '취소') : go();
 }

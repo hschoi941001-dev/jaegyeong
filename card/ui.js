@@ -78,7 +78,7 @@ function effIcons(c){
 }
 function slipIn(c, rate = 0){
   const d = CARDS[c.c], q = c.q && QS[c.q], cost = c.curse ? 0 : S?.fight && c.q ? E.cost(S, c) : d.cost, len = d.name.replace(/[\u200b\u2060·\s]/g, '').length, e = c.curse ? [] : effIcons(c);
-  return `<span class="s-art" style="background-image:url(ui/cards/${c.c}.webp)"></span><span class="s-cost${cost < d.cost ? ' cut' : ''}">${cost}</span><span class="s-type">${q ? qtype(q).split(' ')[0] : c.curse ? '저주' : SLIP[d.slip]}</span>${c.fix ? '<span class="s-old">틀렸던 문제</span>' : ''}${rate ? `<span class="s-rate${rate > 1 ? ' up' : ''}">${pct(rate)}</span>` : ''}<span class="s-name${len > 6 ? ' l' : len > 4 ? ' m' : ''}"><span>${d.name}${c.up ? '<em>+</em>' : ''}</span></span><span class="s-eff${e.length > 2 ? ' t' : ''}">${c.curse ? '<span>풀면 사라짐</span>' : e.slice(0, 4).map(([n, t]) => `<span>${eu(n)}${t}</span>`).join('')}</span>${!c.curse && starOf(c.c) ? `<span class="s-star">${'<i></i>'.repeat(starOf(c.c))}</span>` : ''}<i class="s-gem"></i>`;
+  return `<span class="s-art" style="background-image:url(ui/cards/${c.c}.webp)"></span><span class="s-cost${cost < d.cost ? ' cut' : ''}">${cost}</span><span class="s-type">${q ? qtype(q).split(' ')[0] : c.curse ? '저주' : SLIP[d.slip]}</span>${c.fix ? '<span class="s-old">틀렸던 문제</span>' : ''}${rate ? `<span class="s-rate${rate > 1 ? ' up' : ''}">${pct(rate)}</span>` : ''}<span class="s-name${len > 6 ? ' l' : len > 4 ? ' m' : ''}"><span>${d.name}${c.up ? '<em>+</em>' : ''}</span></span><span class="s-eff${e.length > 2 ? ' t' : ''}">${c.curse ? '<span>맞히면 해제</span>' : e.slice(0, 4).map(([n, t]) => `<span>${eu(n)}${t}</span>`).join('')}</span>${!c.curse && starOf(c.c) ? `<span class="s-star">${'<i></i>'.repeat(starOf(c.c))}</span>` : ''}<i class="s-gem"></i>`;
 }
 const slipSay = c => c.curse ? `저주, ${CARDS[c.c].name}` : `${CARDS[c.c].name}, 기력 ${S?.fight && c.q ? E.cost(S, c) : CARDS[c.c].cost}, ${effText(c).join(', ')}, ${GRADE[CARDS[c.c].g]}`;
 const slipCls = c => `slip ${c.curse ? 'curse' : CARDS[c.c].slip} r${c.curse ? 0 : CARDS[c.c].g}`;
@@ -96,10 +96,10 @@ function toBattle(){
 }
 /* 처음 겪는 것마다 한 번씩, 실제 화면을 비추며 알려 줌. 아무 데나 누르면 다음으로 */
 const COACH = {
-  tip:[['#hand', '카드를 고르면 문제가 나와요. 맞히면 카드가 발동하고, 틀리면 불발이에요.'], ['#team', '문제를 풀 동료예요. 특기에 맞는 동료가 자동으로 선택돼요. 얼굴을 누르면 바꿀 수 있어요.'], ['.foe-t[aria-pressed=true] .f-top', '적의 다음 행동이에요. 칼 옆 숫자는 받을 피해예요. 적이 공격하려 하면 방어 카드부터 쓰세요.'], ['#energy', '이번 턴에 쓸 수 있는 기력이에요. 다 쓰면 턴을 넘기세요.']],
-  many:[['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', '적이 여럿이면 눌러서 고르세요. 금색 고리가 있는 적이 카드에 맞아요.']],
-  curse:[['#hand .slip.curse', '틀리면 저주 카드가 생겨요. 들고 턴을 넘기면 체력이 2 줄어요. 같은 단원 문제를 맞히면 사라져요.']],
-  tired:[['.mem.tired', '한 턴에 두 번 나서면 지쳐서 위력이 25% 줄어요. 다음 턴에 회복돼요.']]
+  tip:[['#hand', '카드를 고른 뒤 풀기 버튼을 누르세요. 문제를 맞혀야 카드 효과가 나타나요.'], ['#team', '카드에 맞는 동료를 미리 골라 뒀어요. 다른 동료를 쓰려면 얼굴을 누르세요.'], ['.foe-t[aria-pressed=true] .f-top', '칼 옆 숫자는 적의 다음 공격력이에요. 방어 카드를 쓰면 피해를 줄일 수 있어요.'], ['#energy', '카드를 쓸 때 기력이 들어요. 더 쓸 카드가 없으면 턴 넘기기 버튼을 누르세요.']],
+  many:[['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', '공격할 적을 누르세요. 선택한 적에게 금색 고리가 생겨요.']],
+  curse:[['#hand .slip.curse', '이 저주 카드를 골라 문제를 맞히면 저주가 풀려요. 들고 턴을 넘기면 체력이 2 줄어요.']],
+  tired:[['.mem.tired', '같은 턴에 한 동료가 두 번 나서면 두 번째부터 위력이 25% 줄어요. 다음 턴엔 원래대로 돌아와요.']]
 };
 function coachDue(then = () => {}){
   const l = G.M.seenStory, got = k => l.includes(k === 'tip' ? k : 'tip-' + k), all = Object.keys(COACH); if (!S?.fight || S.open || $('battle').hidden || !$('sheet').hidden) return false;
@@ -238,7 +238,7 @@ function info(){
   $('solve').hidden = !c; $('end').hidden = !!c; $('solve').disabled = !c || !E.canPlay(S, sel); $('solve').textContent = '풀기'; $('solve').setAttribute('aria-label', c && who ? `${ro(HEROES[who].name)} 풀기` : '풀기'); $('end').disabled = false;
   $('end').classList.toggle('primary', !any); Scene.aimAll(!!c && !c.curse && !!CARDS[c.c].all);
   const buff = [F.next && `다음 공격 카드 위력 ${F.next}배`, F.red && `다음 공격 카드 피해 ${F.red} 증가`, F.free && '다음 카드는 기력이 들지 않음', F.fit && `다음 카드의 기력 1 감소, 위력 ${pct(F.fit)} 증가`, F.tn?.share && `이번 턴 위력 ${pct(F.tn.share)} 증가`, F.tn?.soup && '이번 턴에 아무도 지치지 않음', F.hint && '다음 문제에 힌트', F.rush && '다음 정답의 위력 40% 증가', F.cut && `적의 다음 공격 ${F.cut} 감소`, w && `적의 다음 공격 ${pct(w)} 감소`].filter(Boolean).join(', ');
-  redo($('info'), !c ? buff : c.curse ? `<b>저주</b> 맞히면 사라지고 체력 4 회복. 들고 턴을 넘기면 체력 2 감소.` : `${E.canPlay(S, sel) ? '' : '<b>기력 부족</b> '}${effLong(c)}`);
+  redo($('info'), !c ? buff : c.curse ? `<b>저주</b> 맞히면 체력을 4 회복해요. 들고 턴을 넘기면 체력이 2 줄어요.` : `${E.canPlay(S, sel) ? '' : '<b>기력 부족</b> '}${effLong(c)}`);
 }
 function banner(t, c = ''){ $('foe').querySelector('.banner')?.remove(); const p = document.createElement('p'); p.className = 'banner ' + c; p.setAttribute('aria-hidden', 'true'); p.textContent = t; $('foe').append(p); setTimeout(() => p.remove(), 1060); }
 $('hand').onclick = e => {
@@ -267,7 +267,7 @@ function gridPop(title, l, none, head = ''){
   const say = k => { const x = l[k]; all.forEach((c, i) => c.setAttribute('aria-pressed', i === k)); b.querySelector('.cell-say').innerHTML = `<h3>${x.n}</h3>${x.kind === undefined ? gtag(x.g) : `<small>${x.kind}</small>`}<p>${x.t}</p>`; };
   b.querySelector('.cells').onclick = e => { const c = e.target.closest('[data-cell]'); if (c){ sfx.card(); say(+c.dataset.cell); } }; say(0);
 }
-const relicPop = () => gridPop('가진 유물', S.relics.map(r => ({i:gi('r-' + r), n:RELICS[r].name, g:RELICS[r].g, t:RELICS[r].text})), '아직 없어요. 정예, 서류함, 매점에서 얻어요.');
+const relicPop = () => gridPop('가진 유물', S.relics.map(r => ({i:gi('r-' + r), n:RELICS[r].name, g:RELICS[r].g, t:RELICS[r].text})), '정예를 쓰러뜨리거나 서류함을 열면 유물을 얻어요. 매점에서도 살 수 있어요.');
 $('tray').onclick = e => {
   const b = e.target.closest('button'); if (!b || busy) return;
   if ('relics' in b.dataset) return relicPop();
@@ -430,7 +430,7 @@ function ask(){
   const o = S.open, q = curQ(), c = o.at ? null : S.fight.hand[o.i]; if (o.stage === 'spot') return spot();
   head(q, !c ? EVENTS[S.event.id].name : c.curse ? '맞히면 저주 해제' : `${effIcons(c).map(([k, n]) => `<span>${eu(k)}${n}</span>`).join('')}<span>위력 ${pct(E.power(S, o.h, c, E.squad(S)))}</span>`, o.h); clock(true);
   const typed = q.kind === 'num' && !o.half;
-  $('sheetBody').innerHTML = body(q) + (o.first || (q.kind === 'num' && o.half) ? `<div class="why"><h3>첫걸음</h3>${esc(q.hint)}</div>` : '') + (typed ? '' : `${q.ofig ? pic(q.ofig, '보기 표') : ''}<div class="opts">${o.order.map((k, i) => `<button type="button" class="opt" data-k="${k}" ${o.cut?.includes(k) ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>`);
+  $('sheetBody').innerHTML = body(q) + (o.first || (q.kind === 'num' && o.half) ? `<div class="why"><h3>풀이 힌트</h3>${esc(q.hint)}</div>` : '') + (typed ? '' : `${q.ofig ? pic(q.ofig, '보기 표') : ''}<div class="opts">${o.order.map((k, i) => `<button type="button" class="opt" data-k="${k}" ${o.cut?.includes(k) ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>`);
   $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = !typed; $('sheetFoot').innerHTML = ''; if (typed) pad(q); $('sheetTitle').focus({preventScroll:true});
 }
 function calc(x){
@@ -447,7 +447,7 @@ function pad(q){
   $('sheetFoot').innerHTML = `<div class="lcd ${o.expr ? '' : 'empty'}" aria-live="polite">${o.expr ? pretty(o.expr) + (plain ? `<small>${u}</small>` : '') : `답을 숫자로 입력하세요. 단위는 ${iya(u)}.`}</div>
     <div class="tape${o.tape.length ? '' : ' none'}">${o.tape.length ? o.tape.map(v => `<button type="button" data-t="${v}">${fmt(v)}</button>`).join('') : '계산 결과가 여기 남아요. 누르면 다시 쓸 수 있어요.'}</div>
     <div class="keys">${['7','8','9','÷','지움','4','5','6','×','⌫','1','2','3','−','%','0','000','.','+','='].map(k => `<button type="button" data-p="${k}" class="${k === '=' ? 'eq' : k === '지움' ? 'clr' : /\d|\./.test(k) ? '' : 'op'}"${k === '⌫' ? ' aria-label="한 글자 지우기"' : ''}>${k === '⌫' ? eu('u-back') : k}</button>`).join('')}</div>
-    <div class="pad-act"><button type="button" class="btn" data-half>보기 보고 풀기${o.at ? '' : '<small>위력 60%</small>'}</button><button type="button" class="btn primary" data-submit ${plain ? '' : 'disabled'}>제출</button></div>`;
+    <div class="pad-act"><button type="button" class="btn" data-half>보기로 풀기${o.at ? '' : '<small>위력 60%</small>'}</button><button type="button" class="btn primary" data-submit ${plain ? '' : 'disabled'}>제출</button></div>`;
 }
 function press(k){
   const o = S.open; let x = o.expr;
@@ -478,8 +478,8 @@ $('sheetBody').onclick = e => {
 };
 $('zoomClose').onclick = () => $('zoom').close();
 function spot(){
-  const q = curQ(); clock(false); head(q, `거짓을 찾으면 치명타 ${Math.round(E.critMul(S, S.open.h) * 100) / 100}배`, S.open.h);
-  $('sheetBody').innerHTML = `<p class="q">정답이에요. 이 문장에서 거짓인 부분은 어디일까요?</p><div class="segs">${q.seg.map((s, i) => `<button type="button" class="seg" data-s="${i}">${esc(s.replace('*', ''))}</button>`).join('')}</div>`;
+  const q = curQ(); clock(false); head(q, `틀린 부분을 찾으면 치명타 ${Math.round(E.critMul(S, S.open.h) * 100) / 100}배`, S.open.h);
+  $('sheetBody').innerHTML = `<p class="q">맞았어요! 이제 문장에서 틀린 부분을 눌러 보세요.</p><div class="segs">${q.seg.map((s, i) => `<button type="button" class="seg" data-s="${i}">${esc(s.replace('*', ''))}</button>`).join('')}</div>`;
   $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = true; $('sheetFoot').innerHTML = ''; $('sheetTitle').focus({preventScroll:true});
 }
 let pending = null;
@@ -489,16 +489,16 @@ const noteTo = c => SUM_OF[c] ? `<p class="note-to"><span>요약노트</span>${S
 function explain(q, {res = {ok:true}, chosen = null, order = ['1','2','3','4'], expr = '', plain} = {}){
   const u = q.unit || '원', of = s => s.match(/^[①②③④](?:[, ·]+[①②③④])*/)?.[0] || '', each = (q.steps || []).filter(of).length > 1,   // 보기를 하나씩 설명하는 해설이면 마지막 줄이 아니라 정답 보기 줄을 굵게
     list = q.steps ? `<ol class="steps${each ? ' each' : ''}">${q.steps.map(s => `<li${each && [].concat(q.accepted || q.a).some(a => of(s).includes('①②③④'[a - 1])) ? ' class="hit"' : ''}>${esc(s)}</li>`).join('')}</ol>` : ''; let h = '';
-  if (res.tried !== undefined && !res.crit) h += `<p class="src">정답은 맞혔어요. 거짓인 부분은 아래 붉은 글자예요.</p>`;
+  if (res.tried !== undefined && !res.crit) h += `<p class="src">처음 고른 답은 맞았어요. 문장에서 틀린 부분은 빨간색으로 표시했어요.</p>`;
   if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} ${fmt(q.num)}${u}${!res.ok && chosen === null ? ` <span class="false">${fmt(expr)}${u}</span>` : !res.ok && chosen ? ` <span class="false">${esc(q.o[chosen])}</span>` : ''}</p><div class="why"><h3>푸는 법</h3><p>${esc(q.hint)}</p>${list}${noteTo(q.card)}</div>${body(q).replace('class="src"', 'class="src" style="margin-top:22px"')}`;
   const ans = q.seg ? q.seg.map(s => s[0] === '*' ? `<span class="false">${esc(s.slice(1))}</span>` : esc(s)).join(' ') : (q.accepted || [q.a]).map(k => `${q.ofig || q.accepted ? CIRC[+k - 1] + ' ' : ''}${esc(q.o[k])}`).join('<br>');
-  return h + `<p class="q">${ans}</p><div class="why"><h3>${q.seg ? '왜 거짓일까' : '왜 이것일까'}</h3><p>${esc(q.fix)}</p>${list}${noteTo(q.card)}</div>
+  return h + `<p class="q">${ans}</p><div class="why"><h3>${q.seg ? '틀린 이유' : '정답 해설'}</h3><p>${esc(q.fix)}</p>${list}${noteTo(q.card)}</div>
     <div class="opts" style="margin-top:22px"><p class="src" style="margin:0">'26년 ${q.m}월 기출 ${q.n}번: ${esc(q.q)}</p>${given(q, 'src')}${q.ofig ? pic(q.ofig, '보기 표') : ''}${order.map((k, i) => `<div class="opt ${isAns(q, k) ? 'good' : k === chosen ? 'bad' : ''}${k === chosen ? ' mine' : ''}"><span class="k">${i + 1}</span><span>${esc(q.o[k])}${isAns(q, k) ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(q.notes[k])}</small>` : ''}</span></div>`).join('')}</div>`;
 }
 function result(res, chosen){
   clock(false); const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.safe = o.safe; res.sure = o.sure; res.fast = o.fast ?? +(spent() <= QUICK); let go, stake;
   if (o.at === 'event'){ S.open = null; const out = E.eventAnswer(S, q.id, res); pending = {event:1}; go = '확인'; stake = out; }
-  else { const c = {...S.fight.hand[o.i]}, card = held.get(S.fight.hand[o.i]), old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old, card}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
+  else { const c = {...S.fight.hand[o.i]}, card = held.get(S.fight.hand[o.i]), old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old, card}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '다음' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '공격하기' : '카드 내기'; }
   save(); head(q, `<span class="${res.ok ? '' : 'no'}">${stake}</span>`, o.h); $('sheetBody').innerHTML = explain(q, {res, chosen, order, expr}); $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = false;
   $('sheetFoot').innerHTML = `<button type="button" class="btn ${res.ok ? 'primary' : ''} full" data-go>${go}</button>`;
   const st = document.createElement('div'); st.className = 'seal-stamp' + (res.ok ? '' : ' no'); $('paper').append(st);

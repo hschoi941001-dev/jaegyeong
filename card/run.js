@@ -1,5 +1,5 @@
 // 판 안의 화면: 지도, 보상·서류함·매점·난로·사건, 판의 끝. 화면 하나가 장소 하나이고 서식은 run.css
-const NODE_TEXT = {battle:'적과 전투. 한 번에 셋까지 나옴', elite:'강한 적. 유물과 장비를 떨어뜨림', boss:'이 층의 주인', shop:'잔돈으로 카드, 유물, 소모품 구입', rest:'체력 회복이나 카드 강화', event:'무슨 일이 생길지 모름', chest:'장비와 유물', ghost:'틀렸던 문제로만 전투. 잉크 2배'};
+const NODE_TEXT = {battle:'한 번에 최대 세 명의 적과 싸워요.', elite:'강한 적이 기다리고 있어요. 이기면 유물과 장비를 얻어요.', boss:'우두머리를 쓰러뜨리면 이 층을 통과해요.', shop:'잔돈으로 카드나 유물, 소모품을 살 수 있어요.', rest:'체력을 회복하거나 카드를 강화하세요.', event:'어떤 일이 벌어질까요?', chest:'장비와 유물', ghost:'틀렸던 문제가 다른 카드와 함께 나와요. 이기면 잉크를 두 배로 받아요.'};
 const rnG = (n, c = '') => /^[eu]-/.test(n) ? eu(n, c) : gi(n, c);
 const rnRatio = a => { const [w, h] = SPR[artOf(a)].idle; return (w / h).toFixed(3); };      // 그림의 가로 ÷ 세로. 쓰러진 모습으로 눕힐 때 씀
 let rn = {}, rnBusy = false, rnWas = null;      // rn: 방 안에서 어디까지 봤는지(저장하지 않음). rnBusy: 말이 걷거나 카드가 나는 동안 누름을 막음
@@ -29,7 +29,7 @@ function deckDlg(title, act, filter = () => true, view = c => c){
   b.onclick = e => {
     const s = e.target.closest('[data-see]'), d = e.target.closest('[data-i]'); if (d){ $('pop').close(); return act(+d.dataset.i); } if (e.target.closest('[data-pile]')) return flip(false); if (!s) return;
     const x = l[s.dataset.see], c = view(x.c); sfx.card(); flip(true);
-    see.innerHTML = `<div class="${slipCls(c)}">${slipIn(c)}</div><p>${c.curse ? '맞히면 사라지고 체력 4 회복. 쥐고 턴을 넘기면 체력 2 감소.' : effLong(c)}</p><div class="rn-two"><button type="button" class="btn" data-pile>${act ? '다른 카드' : '돌아가기'}</button>${act ? `<button type="button" class="btn gold" data-i="${x.i}">이 카드로</button>` : ''}</div>`;
+    see.innerHTML = `<div class="${slipCls(c)}">${slipIn(c)}</div><p>${c.curse ? '맞히면 저주가 풀리고 체력을 4 회복해요. 들고 턴을 넘기면 체력이 2 줄어요.' : effLong(c)}</p><div class="rn-two"><button type="button" class="btn" data-pile>${act ? '다른 카드' : '돌아가기'}</button>${act ? `<button type="button" class="btn gold" data-i="${x.i}">선택하기</button>` : ''}</div>`;
   };
 }
 
@@ -41,7 +41,7 @@ const rnGoals = () => `<ul class="rn-goals">${E.goalView(S).map(g => `<li class=
 /* 지도: 어두운 층 위에 펼친 양피지. 아래에서 위로 8칸, 맨 위가 우두머리 */
 function map(){
   show('map'); const el = $('map'); el.style.setProperty('--bg', `url(img/${STAGES[S.stage].bg}.webp)`);
-  el.innerHTML = `${rnTop()}<div class="rn-chart"></div><p class="rn-hint" id="mapHint">${S.pos ? '갈 곳을 고르세요.' : '아래에서 위로 올라가요. 첫 칸을 고르세요.'}</p>`; rnChart(); rnMoved(el); paintSound();
+  el.innerHTML = `${rnTop()}<div class="rn-chart"></div><p class="rn-hint" id="mapHint">${S.pos ? '길이 이어진 칸을 고르세요.' : '맨 아래에서 전투 칸을 고르세요.'}</p>`; rnChart(); rnMoved(el); paintSound();
 }
 // a에서 b까지의 발자국. 왼발과 오른발을 번갈아 찍고, 길은 bend만큼 휨
 function rnFeet(a, b, bend){
@@ -127,7 +127,7 @@ function rnLow(o){
 // 받침대에 놓인 유물. 누르면 떠오르고 아래에 효과와 가져가기
 function rnStands(l){
   const r = rn.r; return `<div class="rn-stands">${l.map(k => `<button type="button" class="rn-stand r${RELICS[k].g}${r && r !== k ? ' dim' : ''}" data-peek="${k}" aria-pressed="${r === k}" aria-label="${RELICS[k].name}, ${GRADE[RELICS[k].g]}">${gi('r-' + k)}<i></i><span class="tag">${RELICS[k].name}</span></button>`).join('')}</div>
-    <div class="rn-tell" aria-live="polite">${r ? `<p>${RELICS[r].text}</p>${rnGem(RELICS[r].g)}` : '<p>유물은 하나만 가져갈 수 있어요</p>'}</div><button type="button" class="btn gold rn-wide" ${r ? `data-relic="${r}"` : 'disabled'}>가져가기</button>`;
+    <div class="rn-tell" aria-live="polite">${r ? `<p>${RELICS[r].text}</p>${rnGem(RELICS[r].g)}` : '<p>가져갈 유물을 하나 고르세요.</p>'}</div><button type="button" class="btn gold rn-wide" ${r ? `data-relic="${r}"` : 'disabled'}>가져가기</button>`;
 }
 // 고른 카드를 크게
 function rnPeek(c){
@@ -217,11 +217,11 @@ function over(){
   if (!S.told){ S.told = 1; save(); const id = win ? 'out' + S.stage : loseId(); if (id) return once(id, over); }
   const s = S.stats, o = S.offer = S.offer || {ups:[]}, nw = o.nw = o.nw || G.unlock(); save(); if (rn.key !== o) rn = {key:o, at:-1, fresh:rnFresh(nw)}; rnWas = null;
   show('over'); const el = $('over'); el.dataset.p = S.phase; el.style.setProperty('--bg', `url(img/${st.bg}.webp)`); if (rn.at >= 0) return rnShow(el);
-  const more = S.stage % 3 < 2 && M().st['b' + S.stage] === 1 ? `${iga(STAGES[S.stage + 1].name)} 열렸어요.` : S.diff < 2 ? '더 높은 난이도에 도전할 수 있어요.' : '가장 높은 난이도까지 끝냈어요.', lords = win ? chiefs(st) : [S.lostTo].filter(k => FOES[k]), goals = E.goalView(S), done = goals.filter(g => g.got).length;
+  const more = S.stage % 3 < 2 && M().st['b' + S.stage] === 1 ? `${iga(STAGES[S.stage + 1].name)} 열렸어요.` : S.diff < 2 ? '더 높은 난이도에 도전할 수 있어요.' : '최고 난이도까지 통과했어요.', lords = win ? chiefs(st) : [S.lostTo].filter(k => FOES[k]), goals = E.goalView(S), done = goals.filter(g => g.got).length;
   const got = [...o.ups.map(h => `<span class="medal on">${face(h)}<b>${M().heroes[h].lv}</b></span>`), ...s.gear.map(u => rnGear(u)?.pic || ''), o.note >= 0 && o.note !== null ? `<span class="n">${gi('m-note')}</span>` : ''].filter(Boolean), room = got.length > 6 ? 5 : 6;
   el.innerHTML = `<div class="rn-bg"></div><div class="rn-end${rn.in ? ' still' : ''}"><div class="rn-lie rn-n${lords.length}" aria-hidden="true">${lords.map(k => `<span style="--r:${rnRatio(FOES[k].art)}">${img(FOES[k].art)}</span>`).join('')}</div>
     <div class="rn-report"><h1 class="ribbon">${win ? '마감 성공' : '마감 실패'}</h1><div class="sheet-p">
-      <div class="rn-marks"><span><b>${rnRate(s)}<i>%</i></b>정답률</span><span><b>${s.best}</b>최고 연속 정답</span></div><p class="rn-why">${rnLines(win ? `${names([].concat(st.boss).filter(k => FOES[k].boss))} 처리 완료. ${more}` : `${FOES[S.lostTo] ? `${FOES[S.lostTo].name}에게 쓰러졌어요. ` : ''}경험치와 잉크, 장비는 그대로 남아요.`)}</p>
+      <div class="rn-marks"><span><b>${rnRate(s)}<i>%</i></b>정답률</span><span><b>${s.best}</b>최고 연속 정답</span></div><p class="rn-why">${rnLines(win ? `${eul(names([].concat(st.boss).filter(k => FOES[k].boss)))} 쓰러뜨렸어요. ${more}` : `${FOES[S.lostTo] ? `${FOES[S.lostTo].name}에게 졌어요. ` : ''}경험치와 잉크, 장비는 그대로 남아요.`)}</p>
       <div class="rn-pay"><span>${gi('a-badge')}<b>${Math.round(s.xp)}</b><small>경험치</small></span><span>${gi('m-ink')}<b>${s.ink}</b><small>잉크</small></span>${goals.length ? `<span>${eu('u-flag')}<b>${done}<i> / ${goals.length}</i></b><small>판 목표</small></span>` : ''}</div>
       ${got.length ? `<div class="rn-loots">${got.slice(0, room).join('')}${got.length > room ? `<b>+${got.length - room}</b>` : ''}</div>` : ''}</div><i class="rn-stamp" aria-hidden="true"></i></div>
     <div class="rn-two"><button type="button" class="btn" data-more>자세히</button><button class="btn gold" type="button" data-home>사무실로</button></div></div>`;
